@@ -7,10 +7,12 @@ import { lineChart, barChart } from './charts.js';
 import { exportBackup, exportCSV, readFile } from './backup.js';
 import { APP_VERSION } from './version.js';
 import * as cloud from './cloud.js';
+import { THEME_DEFAULT, FONTS, ACCENTS, HOTS, applyTheme, normalize } from './theme.js';
 
 let state = load();
 let tab = 'oggi';
 let editingProfile = false;
+let editingTheme = false;
 let historyOpen = null;
 let progressEx = null;
 let updateReady = null; // service worker in attesa
@@ -47,12 +49,13 @@ function currentWeight() {
 // ---------- Rendering ----------
 
 function render() {
+  applyTheme(state.settings.theme);
   if (!state.profile || !state.program) {
     $app.innerHTML = header('Benvenuto') + `<main>${profileForm(null)}</main>`;
     return;
   }
   const views = { oggi: viewToday, programma: viewProgram, progressi: viewProgress, nutrizione: viewNutrition, altro: viewMore };
-  const titles = { oggi: 'Allenamento', programma: 'Programma', progressi: 'Progressi', nutrizione: 'Nutrizione e peso', altro: 'Altro' };
+  const titles = { oggi: 'Allenamento', programma: 'Programma', progressi: 'Progressi', nutrizione: 'Nutrizione e peso', altro: editingTheme ? 'Il tuo stile' : 'Altro' };
   $app.innerHTML = header(titles[tab]) + `<main>${views[tab]()}</main>` + restBar() + nav();
 }
 
@@ -553,9 +556,15 @@ function viewNutrition() {
 
 function viewMore() {
   if (editingProfile) return profileForm(state.profile);
+  if (editingTheme) return themeEditor();
   const p = state.profile;
   const lb = state.settings.lastBackup;
   return `<section class="card">
+    <h3>Stile grafico</h3>
+    <p class="small">Cambia colori, bordi, ombre, angoli, caratteri e modalità scura. Vedi subito il risultato.</p>
+    <button class="btn primary" data-action="edit-theme">Personalizza stile</button>
+  </section>
+  <section class="card">
     <h3>Backup dei dati</h3>
     <p class="small">I dati sono salvati solo su questo telefono. Fai un backup ogni tanto e salvalo in File / iCloud Drive: se cancelli l'app o i dati di Safari, lo puoi ripristinare.</p>
     <p class="muted small">Ultimo backup: ${lb ? fmtDate(lb.slice(0, 10)) : 'mai'}</p>
@@ -595,6 +604,79 @@ function viewMore() {
   <section class="card">
     <button class="btn danger" data-action="wipe">Cancella tutti i dati</button>
   </section>`;
+}
+
+// ---------- Editor dello stile ----------
+
+function themeEditor() {
+  const t = normalize(state.settings.theme);
+  const sw = (key, list) => `<div class="swatches">${list.map(c =>
+    `<button class="sw ${t[key] === c ? 'sel' : ''}" style="background:${c}" data-action="theme-set" data-key="${key}" data-val="${c}" aria-label="Colore ${c}"></button>`).join('')}
+    <input type="color" value="${t[key]}" data-theme="${key}" aria-label="Colore personalizzato"></div>`;
+  const range = (key, label, min, max, step, unit) => `
+    <div class="range-row"><span>${label}</span><output id="out-${key}">${fmtTheme(key, t[key])}</output></div>
+    <input type="range" min="${min}" max="${max}" step="${step}" value="${t[key]}" data-theme="${key}" aria-label="${label}">`;
+  const seg = (key, options) => `<div class="seg">${options.map(([val, label]) =>
+    `<button class="chip ${String(t[key]) === String(val) ? 'sel' : ''}" data-action="theme-set" data-key="${key}" data-val="${val}">${label}</button>`).join('')}</div>`;
+  const check = (key, label) => `<label class="check"><input type="checkbox" data-theme="${key}" ${t[key] ? 'checked' : ''}> ${label}</label>`;
+  return `<div class="theme-ed">
+  <section class="card theme-sticky slim">
+    <div class="preview">
+      <div class="badges"><span class="badge">Anteprima</span><span class="badge phase-accumulo">Accumulo</span></div>
+      <div class="set-row ok"><span class="set-n">1</span><input value="60" aria-label="kg" readonly><input value="10" aria-label="ripetizioni" readonly><button class="tick" tabindex="-1">✓</button></div>
+      <button class="btn primary" tabindex="-1">Inizia allenamento</button>
+    </div>
+  </section>
+  <section class="card">
+    <h3>Colore principale</h3>
+    ${sw('accent', ACCENTS)}
+    <h3 style="margin-top:14px">Colore secondario</h3>
+    <p class="muted small">Fasi del programma e avvisi.</p>
+    ${sw('hot', HOTS)}
+  </section>
+  <section class="card">
+    <h3>Forme</h3>
+    ${range('bw', 'Spessore bordi', 1, 6, 1)}
+    ${range('sh', 'Ombra', 0, 12, 1)}
+    ${range('radius', 'Angoli arrotondati', 0, 28, 2)}
+  </section>
+  <section class="card">
+    <h3>Testo</h3>
+    ${range('fs', 'Grandezza', 0.9, 1.25, 0.05)}
+    <p class="muted small" style="margin-top:12px">Carattere</p>
+    ${seg('font', Object.entries(FONTS).map(([k, f]) => [k, f.label]))}
+    <p class="muted small" style="margin-top:12px">Maiuscolo</p>
+    ${check('upTitles', 'Titoli')}
+    ${check('upButtons', 'Pulsanti ed etichette')}
+    ${check('upNav', 'Menu in basso')}
+  </section>
+  <section class="card">
+    <h3>Modalità</h3>
+    ${seg('mode', [['auto', 'Come il telefono'], ['light', 'Sempre chiara'], ['dark', 'Sempre scura']])}
+  </section>
+  <div class="row">
+    <button class="btn ghost" data-action="theme-reset">Ripristina</button>
+    <button class="btn primary" data-action="theme-done">Fatto</button>
+  </div>
+  </div>`;
+}
+
+function fmtTheme(key, v) {
+  if (key === 'fs') return Math.round(v * 100) + '%';
+  return v + ' px';
+}
+
+function setTheme(key, raw) {
+  const t = normalize(state.settings.theme);
+  const v = typeof THEME_DEFAULT[key] === 'number' ? Number(raw) : typeof THEME_DEFAULT[key] === 'boolean' ? !!raw : raw;
+  state.settings.theme = { ...t, [key]: v };
+  applyTheme(state.settings.theme);
+}
+
+let themeSaveTimer = null;
+function saveThemeSoon() {
+  clearTimeout(themeSaveTimer);
+  themeSaveTimer = setTimeout(persist, 400);
 }
 
 function cloudCard() {
@@ -676,7 +758,7 @@ $app.addEventListener('click', async e => {
   const a = el.dataset.action;
   const ei = Number(el.dataset.e), si = Number(el.dataset.s);
   switch (a) {
-    case 'tab': tab = el.dataset.tab; editingProfile = false; programWeekView = null; render(); window.scrollTo(0, 0); break;
+    case 'tab': tab = el.dataset.tab; editingProfile = false; editingTheme = false; programWeekView = null; render(); window.scrollTo(0, 0); break;
     case 'preset': {
       const eq = EQUIPMENT_PRESETS[el.dataset.preset];
       document.querySelectorAll('input[name="eq"]').forEach(c => { c.checked = eq.includes(c.value); });
@@ -684,6 +766,12 @@ $app.addEventListener('click', async e => {
     }
     case 'cancel-profile': editingProfile = false; render(); break;
     case 'edit-profile': editingProfile = true; render(); window.scrollTo(0, 0); break;
+    case 'edit-theme': editingTheme = true; render(); window.scrollTo(0, 0); break;
+    case 'theme-set': setTheme(el.dataset.key, el.dataset.val); persist(); render(); break;
+    case 'theme-reset':
+      if (confirm('Tornare allo stile Brutalista originale?')) { state.settings.theme = { ...THEME_DEFAULT }; persist(); render(); }
+      break;
+    case 'theme-done': editingTheme = false; persist(); render(); window.scrollTo(0, 0); toast('Stile salvato'); break;
     case 'start': startWorkout(); break;
     case 'tick': tickSet(ei, si); break;
     case 'add-set': {
@@ -750,6 +838,16 @@ $app.addEventListener('click', async e => {
 
 $app.addEventListener('input', e => {
   const el = e.target;
+  if (el.dataset.theme) {
+    // Cambio dal vivo, senza ridisegnare la pagina (il cursore resta dov'è).
+    const key = el.dataset.theme;
+    setTheme(key, el.type === 'checkbox' ? el.checked : el.value);
+    const out = document.getElementById('out-' + key);
+    if (out) out.textContent = fmtTheme(key, Number(el.value));
+    document.querySelectorAll(`.sw[data-key="${key}"]`).forEach(b => b.classList.toggle('sel', b.dataset.val === el.value));
+    saveThemeSoon();
+    return;
+  }
   if (el.dataset.f && state.draft) {
     const s = state.draft.entries[Number(el.dataset.e)].sets[Number(el.dataset.s)];
     s[el.dataset.f] = el.value.replace(',', '.');
