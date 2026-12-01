@@ -89,6 +89,7 @@ export const EXERCISES = [
   { id: 'bb_row', name: 'Rematore con bilanciere', pattern: 'hpull', type: 'C', req: ['bilanciere'], inc: 2.5 },
   { id: 'band_row', name: 'Rematore con elastico', pattern: 'hpull', type: 'C', req: ['elastici'], inc: 0, bw: true },
   { id: 'inverted_row', name: 'Rematore inverso sotto un tavolo robusto', pattern: 'hpull', type: 'C', req: [], inc: 0, bw: true },
+  { id: 'towel_row', name: 'Rematore con asciugamano a una porta robusta', pattern: 'hpull', type: 'C', req: [], inc: 0, bw: true },
   // vpull
   { id: 'lat_pulldown', name: 'Lat machine', pattern: 'vpull', type: 'C', req: ['macchine'], inc: 2.5 },
   { id: 'pullup', name: 'Trazioni alla sbarra', pattern: 'vpull', type: 'C', req: ['sbarra'], inc: 0, bw: true },
@@ -102,12 +103,14 @@ export const EXERCISES = [
   { id: 'cable_fly', name: 'Croci ai cavi', pattern: 'fly', type: 'I', req: ['macchine'], inc: 2.5 },
   { id: 'db_fly', name: 'Croci con manubri su panca', pattern: 'fly', type: 'I', req: ['manubri', 'panca'], inc: 1 },
   { id: 'band_fly', name: 'Croci con elastico', pattern: 'fly', type: 'I', req: ['elastici'], inc: 0, bw: true },
+  { id: 'pushup_wide', name: 'Piegamenti a presa larga, lenti', pattern: 'fly', type: 'I', req: [], inc: 0, bw: true },
   // biceps
   { id: 'db_curl', name: 'Curl con manubri', pattern: 'biceps', type: 'I', req: ['manubri'], inc: 1 },
   { id: 'bb_curl', name: 'Curl con bilanciere', pattern: 'biceps', type: 'I', req: ['bilanciere'], inc: 2.5 },
   { id: 'cable_curl', name: 'Curl al cavo', pattern: 'biceps', type: 'I', req: ['macchine'], inc: 2.5 },
   { id: 'band_curl', name: 'Curl con elastico', pattern: 'biceps', type: 'I', req: ['elastici'], inc: 0, bw: true },
   { id: 'chinup', name: 'Trazioni a presa supina', pattern: 'biceps', type: 'I', req: ['sbarra'], inc: 0, bw: true },
+  { id: 'backpack_curl', name: 'Curl con zaino carico', pattern: 'biceps', type: 'I', req: [], inc: 0, bw: true },
   // triceps
   { id: 'pushdown', name: 'Pushdown al cavo', pattern: 'triceps', type: 'I', req: ['macchine'], inc: 2.5 },
   { id: 'db_overhead_ext', name: 'Estensioni sopra la testa con manubrio', pattern: 'triceps', type: 'I', req: ['manubri'], inc: 1 },
