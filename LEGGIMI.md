@@ -23,6 +23,12 @@ I dati stanno solo sul telefono. Se cancelli l'app o i dati di Safari, si perdon
 - Per ripristinare: **Altro → Ripristina da backup** e scegli il file.
 - **Esporta per Excel** crea un file .csv con tutti gli allenamenti e le pesate.
 
+### Backup nel cloud (facoltativo, gratis)
+
+In **Altro → Backup nel cloud** crei un account con email e password. Ti arriva un'email di conferma: apri il link (se poi si apre una pagina che non carica, è normale), torna nell'app e tocca **Accedi**. Da quel momento, dopo ogni allenamento o pesata, l'app salva una copia online. Su un telefono nuovo: installi l'app, accedi e scegli di ripristinare.
+
+I dati stanno su Supabase (progetto "massa", piano gratuito). Ogni account vede solo i propri dati. Nota: i progetti gratuiti Supabase vengono messi in pausa dopo circa una settimana senza uso; si riattivano dal sito supabase.com con un clic, e l'app continua comunque a funzionare offline.
+
 ## 3. Ricevere gli aggiornamenti sul telefono
 
 Non devi reinstallare niente. Quando c'è una versione nuova:
@@ -52,7 +58,9 @@ Per provare l'app sul PC prima di pubblicarla:
 powershell -ExecutionPolicy Bypass -File serve.ps1
 ```
 
-e apri http://localhost:8123 in Edge.
+e apri http://localhost:8123 in Edge. I test automatici della logica sono su http://localhost:8123/tests/ (devono essere tutti verdi prima di pubblicare).
+
+Le schermate dell'app sono anche in Figma: https://www.figma.com/design/ab9E3p7l2Pxeham7vvdnxL
 
 ## Costi
 
