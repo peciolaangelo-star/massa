@@ -11,6 +11,7 @@ export function emptyState() {
     program: null,
     sessions: [],
     weights: [],
+    attendance: {},
     draft: null,
     settings: { kcalAdjust: 0, restC: 150, restI: 90, lastBackup: null },
   };
@@ -42,6 +43,7 @@ export function migrate(data) {
   const out = { ...base, ...data, settings: { ...base.settings, ...(data.settings || {}) } };
   out.sessions = Array.isArray(out.sessions) ? out.sessions : [];
   out.weights = Array.isArray(out.weights) ? out.weights : [];
+  out.attendance = out.attendance && typeof out.attendance === 'object' ? out.attendance : {};
   out.schema = SCHEMA;
   return out;
 }

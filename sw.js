@@ -1,6 +1,6 @@
 // Service worker: rende l'app disponibile offline.
 // Ad ogni pubblicazione cambia VERSION (lo fa lo script pubblica.ps1): il telefono scarica la nuova versione.
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const CACHE = 'massa-' + VERSION;
 const FILES = [
   './',
@@ -8,6 +8,7 @@ const FILES = [
   'styles.css',
   'manifest.webmanifest',
   'js/app.js',
+  'js/attendance.js',
   'js/backup.js',
   'js/charts.js',
   'js/cloud.js',

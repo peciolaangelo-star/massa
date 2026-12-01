@@ -6,6 +6,7 @@ import { targets, movingAverage, trend, adjustmentAdvice } from './nutrition.js'
 import { lineChart, barChart } from './charts.js';
 import { exportBackup, exportCSV, readFile } from './backup.js';
 import { APP_VERSION } from './version.js';
+import { WEEKDAYS, plannedWeekdays, buildContext, dayStatus, monthGrid, attendanceStats, monthStats, toKey } from './attendance.js';
 import * as cloud from './cloud.js';
 import { THEME_DEFAULT, FONTS, ACCENTS, HOTS, applyTheme, normalize } from './theme.js';
 
@@ -15,6 +16,8 @@ let editingProfile = false;
 let editingTheme = false;
 let historyOpen = null;
 let progressEx = null;
+let calMonth = null; // { y, m } mese mostrato nel calendario
+let calSel = null;   // giorno selezionato (AAAA-MM-GG)
 let updateReady = null; // service worker in attesa
 let reloadOnUpdate = false;
 let rest = null; // { endAt, total }
@@ -54,8 +57,8 @@ function render() {
     $app.innerHTML = header('Benvenuto') + `<main>${profileForm(null)}</main>`;
     return;
   }
-  const views = { oggi: viewToday, programma: viewProgram, progressi: viewProgress, nutrizione: viewNutrition, altro: viewMore };
-  const titles = { oggi: 'Allenamento', programma: 'Programma', progressi: 'Progressi', nutrizione: 'Nutrizione e peso', altro: editingTheme ? 'Il tuo stile' : 'Altro' };
+  const views = { oggi: viewToday, calendario: viewCalendar, programma: viewProgram, progressi: viewProgress, nutrizione: viewNutrition, altro: viewMore };
+  const titles = { oggi: 'Allenamento', calendario: 'Presenze', programma: 'Programma', progressi: 'Progressi', nutrizione: 'Nutrizione e peso', altro: editingTheme ? 'Il tuo stile' : 'Altro' };
   // Animazione di entrata solo quando cambia schermata (non a ogni serie segnata).
   const viewKey = [tab, editingProfile, editingTheme, !!state.draft, programWeekView].join('|');
   const enter = viewKey !== lastViewKey;
@@ -79,6 +82,7 @@ function header(title) {
 function nav() {
   const items = [
     ['oggi', 'Oggi', '<path d="M4 10h3v4H4zM17 10h3v4h-3zM7 8h2v8H7zM15 8h2v8h-2zM9 11h6v2H9z"/>'],
+    ['calendario', 'Presenze', '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 13h3v3H7z"/>'],
     ['programma', 'Programma', '<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="2"/>'],
     ['progressi', 'Progressi', '<path d="M4 18l5-6 4 3 7-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'],
     ['nutrizione', 'Nutrizione', '<path d="M12 21c-4 0-7-3-7-7 0-4 3-7 7-7s7 3 7 7c0 4-3 7-7 7zM12 7c0-2 1-4 3-4" fill="none" stroke="currentColor" stroke-width="2"/>'],
@@ -113,6 +117,12 @@ function profileForm(p) {
       </select></label>
     <label>Giorni di allenamento a settimana
       <select name="days">${[2, 3, 4, 5, 6].map(d => opt(d, v.days, d + ' giorni')).join('')}</select></label>
+    <fieldset>
+      <legend>In quali giorni ti alleni? <small>(per il calendario presenze)</small></legend>
+      <div class="chips weekday-chips">
+        ${WEEKDAYS.map(([n, label]) => `<label class="chip check-chip"><input type="checkbox" name="wd" value="${n}" ${plannedWeekdays(v).includes(n) ? 'checked' : ''}> ${label}</label>`).join('')}
+      </div>
+    </fieldset>
     <label>Attività fuori dalla palestra
       <select name="lifestyle">
         ${opt('sedentario', v.lifestyle, 'Sedentaria (lavoro seduto, pochi passi)')}
@@ -156,9 +166,11 @@ function readProfileForm(form) {
     days: Number(fd.get('days')),
     lifestyle: fd.get('lifestyle'),
     equipment: fd.getAll('eq'),
+    weekdays: fd.getAll('wd').map(Number),
     weeks,
   };
   if (!p.age || !p.height || !p.weight) throw new Error('Compila età, altezza e peso.');
+  if (p.weekdays.length !== p.days) throw new Error(`Hai scelto ${p.days} giorni a settimana: seleziona ${p.days} giorni nel calendario settimanale (ora sono ${p.weekdays.length}).`);
   if (!(weeks >= 4 && weeks <= 52)) throw new Error('Il periodo deve essere tra 4 e 52 settimane.');
   return p;
 }
@@ -438,6 +450,81 @@ function beep() {
     o.connect(g); g.connect(audioCtx.destination);
     o.start(); o.stop(audioCtx.currentTime + 0.35);
   } catch { /* audio non disponibile */ }
+}
+
+// ---------- Calendario presenze ----------
+
+const MONTHS = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+const STATUS_TEXT = {
+  fatto: 'Presente: allenamento fatto',
+  assente: 'Assente: era un giorno di allenamento',
+  giustificato: 'Assenza giustificata',
+  oggi: 'Oggi è giorno di allenamento',
+  previsto: 'Giorno di allenamento previsto',
+  riposo: 'Giorno di riposo',
+  fuori: 'Prima dell\'inizio del programma',
+};
+
+function viewCalendar() {
+  const now = new Date();
+  if (!calMonth) calMonth = { y: now.getFullYear(), m: now.getMonth() };
+  const ctx = buildContext(state, now);
+  const grid = monthGrid(calMonth.y, calMonth.m);
+  const st = attendanceStats(ctx);
+  const ms = monthStats(ctx, grid);
+  const isCurrent = calMonth.y === now.getFullYear() && calMonth.m === now.getMonth();
+  const cells = grid.flat().map(key => {
+    if (!key) return '<span class="cal-cell empty"></span>';
+    const s = dayStatus(key, ctx);
+    const day = Number(key.slice(8));
+    return `<button class="cal-cell st-${s} ${key === calSel ? 'sel' : ''} ${key === ctx.todayKey ? 'today' : ''}" data-action="cal-day" data-date="${key}" aria-label="${day} ${MONTHS[calMonth.m]}: ${STATUS_TEXT[s]}">
+      <span class="d">${day}</span>${s === 'fatto' ? '<i>✓</i>' : s === 'assente' ? '<i>✕</i>' : s === 'giustificato' ? '<i>G</i>' : ''}</button>`;
+  }).join('');
+
+  return `<section class="card stats att-stats">
+      <div><b>${st.presenze}</b><span>presenze</span></div>
+      <div><b>${st.assenze}</b><span>assenze</span></div>
+      <div><b>${st.costanza}%</b><span>costanza</span></div>
+      <div><b>${st.serie}</b><span>di fila</span></div>
+    </section>
+    <section class="card cal">
+      <div class="cal-head">
+        <button class="btn small ghost" data-action="cal-move" data-d="-1" aria-label="Mese precedente">‹</button>
+        <h2>${MONTHS[calMonth.m]} ${calMonth.y}</h2>
+        <button class="btn small ghost" data-action="cal-move" data-d="1" aria-label="Mese successivo">›</button>
+      </div>
+      <p class="muted small cal-sub">Questo mese: <b>${ms.presenze}</b> presenze · <b>${ms.assenze}</b> assenze${isCurrent ? '' : ' · <button class="link" data-action="cal-today">torna a oggi</button>'}</p>
+      <div class="cal-grid">
+        ${WEEKDAYS.map(([, l]) => `<span class="cal-wd">${l}</span>`).join('')}
+        ${cells}
+      </div>
+      <div class="legend cal-legend">
+        <span class="lg st-fatto">Presente</span><span class="lg st-assente">Assente</span><span class="lg st-giustificato">Giustificato</span><span class="lg st-previsto">Previsto</span>
+      </div>
+    </section>
+    ${calSel ? dayPanel(calSel, ctx) : '<p class="note">Tocca un giorno per vedere cosa hai fatto o per segnare un\'assenza giustificata.</p>'}
+    <p class="muted small">I giorni di allenamento si cambiano in Altro → Modifica profilo.</p>`;
+}
+
+function dayPanel(key, ctx) {
+  const s = dayStatus(key, ctx);
+  const sessions = state.sessions.filter(x => x.date === key);
+  const mark = (state.attendance || {})[key];
+  const past = key <= ctx.todayKey;
+  const detail = sessions.map(x => `<div class="small"><b>${esc(x.dayName)}</b> · settimana ${x.week} · ${x.entries.length} esercizi, ${x.entries.reduce((n, e) => n + e.sets.length, 0)} serie</div>`).join('');
+  const actions = [];
+  if (past && !sessions.length) {
+    if (s !== 'fatto') actions.push('<button class="btn small" data-action="att-set" data-v="fatto">Mi sono allenato</button>');
+    if (s !== 'giustificato' && s !== 'riposo' && s !== 'fuori') actions.push('<button class="btn small ghost" data-action="att-set" data-v="giustificato">Assenza giustificata</button>');
+    if (mark) actions.push('<button class="btn small ghost" data-action="att-set" data-v="">Togli segno</button>');
+  }
+  if (key === ctx.todayKey && s === 'oggi') actions.push('<button class="btn small primary" data-action="tab" data-tab="oggi">Vai all\'allenamento →</button>');
+  return `<section class="card day-panel st-${s}">
+    <h3>${fmtDate(key)}</h3>
+    <p class="small"><span class="dot st-${s}"></span> ${STATUS_TEXT[s]}${mark === 'fatto' ? ' (segnato a mano)' : ''}</p>
+    ${detail}
+    ${actions.length ? `<div class="row small-gap wrap">${actions.join('')}</div>` : ''}
+  </section>`;
 }
 
 // ---------- Programma ----------
@@ -829,6 +916,18 @@ $app.addEventListener('click', async e => {
     case 'rest-add': if (rest) rest.endAt += 30000; updateRest(); break;
     case 'rest-skip': stopRest(); closeRestBar(); break;
     case 'view-week': programWeekView = Number(el.dataset.w); render(); break;
+    case 'cal-move': {
+      const d = new Date(calMonth.y, calMonth.m + Number(el.dataset.d), 1);
+      calMonth = { y: d.getFullYear(), m: d.getMonth() }; calSel = null; render(); break;
+    }
+    case 'cal-today': calMonth = null; calSel = toKey(new Date()); render(); break;
+    case 'cal-day': calSel = calSel === el.dataset.date ? null : el.dataset.date; render(); break;
+    case 'att-set': {
+      state.attendance = { ...(state.attendance || {}) };
+      if (el.dataset.v) state.attendance[calSel] = el.dataset.v; else delete state.attendance[calSel];
+      commit(); toast(el.dataset.v === 'fatto' ? 'Segnato come presente' : el.dataset.v ? 'Assenza giustificata' : 'Segno tolto');
+      break;
+    }
     case 'toggle-hist': historyOpen = historyOpen === el.dataset.id ? null : el.dataset.id; render(); break;
     case 'del-session':
       if (confirm('Eliminare questo allenamento dallo storico?')) { state.sessions = state.sessions.filter(s => s.id !== el.dataset.id); commit(); }
@@ -898,6 +997,12 @@ $app.addEventListener('input', e => {
 
 $app.addEventListener('change', async e => {
   const el = e.target;
+  if (el.name === 'days') {
+    // Propone i giorni della settimana adatti al nuovo numero di allenamenti.
+    const def = plannedWeekdays({ days: Number(el.value) });
+    document.querySelectorAll('input[name="wd"]').forEach(c => { c.checked = def.includes(Number(c.value)); });
+    return;
+  }
   if (el.name === 'weeksPreset') {
     document.getElementById('weeks-custom').classList.toggle('hidden', el.value !== 'altro');
     return;

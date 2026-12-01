@@ -6,6 +6,7 @@ import { targets, trend, adjustmentAdvice } from '../js/nutrition.js';
 import { validateImport, emptyState } from '../js/storage.js';
 import { backupJSON } from '../js/backup.js';
 import { getExercise, EQUIPMENT_PRESETS } from '../js/exercises.js';
+import { buildContext, dayStatus, attendanceStats, plannedWeekdays, monthGrid } from '../js/attendance.js';
 
 const results = [];
 function test(name, fn) {
@@ -187,6 +188,50 @@ test('Backup: rifiuta un file che non è di questa app', () => {
   let msg = '';
   try { validateImport({ foo: 1 }); } catch (e) { msg = e.message; }
   if (!msg) throw new Error('nessun errore');
+});
+
+// ---------- Presenze ----------
+
+// Esempio: programma iniziato lunedì 2 novembre 2026, allenamenti previsti lun/mer/ven, oggi è venerdì 13.
+// Allenamenti registrati il 2, 4, 9 e 13; mercoledì 11 assenza giustificata; venerdì 6 saltato.
+const attCtx = () => buildContext({
+  profile: { days: 3, weekdays: [1, 3, 5] },
+  program: { createdAt: '2026-11-02T08:00:00.000Z' },
+  sessions: ['2026-11-02', '2026-11-04', '2026-11-09', '2026-11-13'].map(date => ({ date })),
+  attendance: { '2026-11-11': 'giustificato' },
+}, new Date(2026, 10, 13, 18));
+
+test('Presenze: il 2 novembre 2026 è un lunedì (premessa dell\'esempio)', () => {
+  eq(new Date(2026, 10, 2).getDay(), 1);
+});
+test('Presenze: stato di ogni giorno', () => {
+  const c = attCtx();
+  eq(['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-06', '2026-11-11', '2026-11-13', '2026-11-16'].map(k => dayStatus(k, c)),
+    ['fuori', 'fatto', 'riposo', 'assente', 'giustificato', 'fatto', 'previsto']);
+});
+test('Presenze: 4 presenze, 1 assenza, 1 giustificata, costanza 80%, serie 2', () => {
+  eq(attendanceStats(attCtx()), { presenze: 4, assenze: 1, giustificate: 1, costanza: 80, serie: 2 });
+});
+test('Presenze: oggi previsto ma non ancora fatto non è un\'assenza', () => {
+  const c = attCtx();
+  c.trainedDays.delete('2026-11-13');
+  eq(dayStatus('2026-11-13', c), 'oggi');
+  eq(attendanceStats(c).assenze, 1);
+});
+test('Presenze: allenamento extra in un giorno di riposo conta come presenza', () => {
+  const c = attCtx();
+  c.trainedDays.add('2026-11-07');
+  eq(dayStatus('2026-11-07', c), 'fatto');
+});
+test('Presenze: giorni predefiniti in base ai giorni a settimana', () => {
+  eq(plannedWeekdays({ days: 4 }), [1, 2, 4, 5]);
+  eq(plannedWeekdays({ days: 4, weekdays: [2, 4, 6, 0] }), [2, 4, 6, 0]);
+});
+test('Calendario: novembre 2026 inizia di domenica, quindi 6 caselle vuote (settimana da lunedì)', () => {
+  const g = monthGrid(2026, 10);
+  eq(g[0].slice(0, 7), [null, null, null, null, null, null, '2026-11-01']);
+  eq(g.length, 6);
+  eq(g.flat().filter(Boolean).length, 30);
 });
 
 // ---------- Risultati ----------
