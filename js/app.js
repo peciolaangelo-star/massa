@@ -1,11 +1,12 @@
 import { load, save, emptyState, validateImport, requestPersistence } from './storage.js';
-import { EQUIPMENT, EQUIPMENT_PRESETS, PATTERNS, getExercise, availableForPattern } from './exercises.js';
+import { EQUIPMENT, EQUIPMENT_PRESETS, getExercise, availableForPattern } from './exercises.js';
 import { generateProgram, prescription, nextCursor, isFinished, PHASES } from './program.js';
 import { suggest, historyFor, e1rm } from './progression.js';
 import { targets, movingAverage, trend, adjustmentAdvice } from './nutrition.js';
 import { lineChart, barChart } from './charts.js';
 import { exportBackup, exportCSV, readFile } from './backup.js';
 import { APP_VERSION } from './version.js';
+import * as cloud from './cloud.js';
 
 let state = load();
 let tab = 'oggi';
@@ -13,6 +14,7 @@ let editingProfile = false;
 let historyOpen = null;
 let progressEx = null;
 let updateReady = null; // service worker in attesa
+let reloadOnUpdate = false;
 let rest = null; // { endAt, total }
 let restInterval = null;
 
@@ -23,8 +25,19 @@ const fmt = (v, d = 1) => Number(v).toLocaleString('it-IT', { maximumFractionDig
 const fmtDate = s => new Date(s + (s.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
 const num = v => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
 
-function persist() { save(state); }
+function persist() { save(state); scheduleCloudSync(); }
 function commit() { persist(); render(); }
+
+// Dopo ogni modifica, se sei collegato al cloud, salva una copia online (con un piccolo ritardo).
+let cloudTimer = null;
+function scheduleCloudSync() {
+  if (!cloud.cloudUser() || !state.profile) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => {
+    if (navigator.onLine === false) return;
+    cloud.upload(state, APP_VERSION).catch(err => console.warn('Backup cloud non riuscito:', err.message));
+  }, 5000);
+}
 
 function currentWeight() {
   if (!state.weights.length) return state.profile?.weight;
@@ -286,10 +299,12 @@ function tickSet(ei, si) {
     const slot = pr.days[state.draft.day].slots[en.slotIndex] || { exId: en.exId, baseSets: 3 };
     const rx = prescription(pr, state.draft.week, { ...slot, exId: en.exId });
     const sg = suggest(state.sessions, en.exId, rx);
+    const kg = (s.kg === '' || s.kg == null) ? (sg.kg != null ? String(sg.kg) : (getExercise(en.exId).bw ? '0' : '')) : s.kg;
+    if (kg === '') { alert('Inserisci il carico usato (kg).'); return; }
+    s.kg = kg;
     if (s.reps === '' || s.reps == null) s.reps = String(sg.reps);
-    if ((s.kg === '' || s.kg == null)) s.kg = sg.kg != null ? String(sg.kg) : (getExercise(en.exId).bw ? '0' : '');
-    if (s.kg === '') { alert('Inserisci il carico usato (kg).'); return; }
     s.done = true;
+    unlockAudio();
     // Precompila le serie successive con lo stesso carico.
     en.sets.slice(si + 1).forEach(n => { if (!n.done && (n.kg === '' || n.kg == null)) n.kg = s.kg; });
     const ex = getExercise(en.exId);
@@ -322,12 +337,12 @@ function finishWorkout() {
     date: todayStr(),
     week: dr.week, day: dr.day, dayName: pr.days[dr.day].name,
     deload: !!w?.deload,
+    programId: pr.createdAt,
     durationMin: Math.round((Date.now() - Date.parse(dr.startedAt)) / 60000),
     entries,
   });
   const c = pr.cursor;
   if (dr.week === c.week && dr.day === c.day) pr.cursor = nextCursor(pr, c);
-  else if (dr.week === c.week) pr.cursor = nextCursor(pr, { week: dr.week, day: dr.day });
   state.draft = null;
   stopRest();
   commit();
@@ -365,9 +380,16 @@ function updateRest() {
   }
 }
 let audioCtx;
-function beep() {
+// Su iPhone l'audio si può attivare solo durante un tocco: lo preparo quando segni una serie.
+function unlockAudio() {
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch { /* audio non disponibile */ }
+}
+function beep() {
+  try {
+    if (!audioCtx) return;
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.frequency.value = 880; g.gain.value = 0.15;
     o.connect(g); g.connect(audioCtx.destination);
@@ -445,9 +467,11 @@ function viewProgress() {
       <p class="muted small">${useReps ? 'Miglior serie per allenamento.' : 'Stima del massimale dalla serie migliore (formula di Epley): serve a vedere la tendenza, non è un test.'}</p>`;
   }
 
+  // Solo gli allenamenti del programma attuale (i cicli precedenti restano nello storico).
+  const cycle = state.sessions.filter(s => !s.programId || s.programId === pr.createdAt);
   const weeklySets = pr.weeks.map(w => ({
     label: String(w.n),
-    v: state.sessions.filter(s => s.week === w.n).reduce((n, s) => n + s.entries.reduce((m, e) => m + e.sets.length, 0), 0),
+    v: cycle.filter(s => s.week === w.n).reduce((n, s) => n + s.entries.reduce((m, e) => m + e.sets.length, 0), 0),
     cls: w.deload ? 'bar deload' : 'bar',
   })).slice(0, Math.max(pr.cursor.week, 1));
 
@@ -471,7 +495,7 @@ function viewProgress() {
       <p class="muted small">Il peso oscilla di giorno in giorno: guarda la media a 7 giorni.</p></section>
     <section class="card"><h3>Forza per esercizio</h3>${exChart}</section>
     <section class="card"><h3>Serie per settimana</h3>${barChart(weeklySets)}
-      <p class="muted small">Completati ${state.sessions.length} allenamenti su ${totalSessions} previsti.</p></section>
+      <p class="muted small">In questo programma: ${cycle.length} allenamenti su ${totalSessions} previsti.</p></section>
     <section class="card"><h3>Storico</h3>${hist ? `<ul class="hist">${hist}</ul>` : '<p class="muted small">Nessun allenamento ancora.</p>'}</section>`;
 }
 
@@ -509,7 +533,7 @@ function viewNutrition() {
       <button class="btn primary" type="submit">Salva</button>
     </form>
     <div class="banner ${adv.delta ? 'warn' : 'info'}">${esc(adv.text)}
-      ${adv.delta ? `<button class="btn small" data-action="kcal" data-d="${adv.delta}">Applica ${adv.delta > 0 ? '+' : ''}${adv.delta} kcal</button>` : ''}</div>
+      ${adv.delta && !adviceRecentlyApplied() ? `<button class="btn small" data-action="kcal" data-advice="1" data-d="${adv.delta}">Applica ${adv.delta > 0 ? '+' : ''}${adv.delta} kcal</button>` : ''}</div>
     <ul class="plain">${recent.map(x => `<li><span>${fmtDate(x.date)}</span><span><b>${fmt(x.kg)} kg</b> <button class="link danger" data-action="del-weight" data-date="${x.date}" aria-label="Elimina">✕</button></span></li>`).join('')}</ul>
   </section>
   <section class="card">
@@ -541,6 +565,7 @@ function viewMore() {
       <button class="btn ghost" data-action="csv">Esporta per Excel (.csv)</button>
     </div>
   </section>
+  ${cloudCard()}
   <section class="card">
     <h3>Profilo</h3>
     <p class="small">${p.sex === 'F' ? 'Donna' : 'Uomo'}, ${p.age} anni, ${p.height} cm · ${p.experience} · ${p.days} giorni/settimana · ${p.weeks} settimane</p>
@@ -572,8 +597,65 @@ function viewMore() {
   </section>`;
 }
 
+function cloudCard() {
+  const u = cloud.cloudUser();
+  if (u) {
+    return `<section class="card">
+      <h3>Backup nel cloud</h3>
+      <p class="small">Collegato come <b>${esc(u.email)}</b>. Dopo ogni allenamento o pesata salvo una copia online in automatico (quando c'è connessione).</p>
+      <p class="muted small">Ultima copia online: ${u.lastSync ? new Date(u.lastSync).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' }) : 'mai'}</p>
+      <div class="col">
+        <button class="btn primary" data-action="cloud-up">Salva ora nel cloud</button>
+        <button class="btn ghost" data-action="cloud-down">Ripristina dal cloud</button>
+        <button class="btn ghost" data-action="cloud-out">Esci</button>
+      </div>
+    </section>`;
+  }
+  return `<section class="card">
+    <h3>Backup nel cloud (facoltativo)</h3>
+    <p class="small">Con un account gratuito i tuoi dati vengono copiati online: se cambi telefono li recuperi. Senza account l'app funziona lo stesso.</p>
+    <form id="cloud-form">
+      <label>Email<input name="email" type="email" autocomplete="username" required></label>
+      <label>Password (almeno 8 caratteri)<input name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+      <div class="row">
+        <button class="btn ghost" type="submit" value="signup">Crea account</button>
+        <button class="btn primary" type="submit" value="signin">Accedi</button>
+      </div>
+    </form>
+  </section>`;
+}
+
+async function cloudSubmit(form, mode) {
+  const fd = new FormData(form);
+  const email = String(fd.get('email')).trim(), password = String(fd.get('password'));
+  try {
+    if (mode === 'signup') {
+      const r = await cloud.signUp(email, password);
+      if (r === 'confirm') { alert('Ti ho mandato un\'email: apri il link per confermare l\'account, poi torna qui e tocca "Accedi".'); return; }
+    } else {
+      await cloud.signIn(email, password);
+    }
+    const remote = await cloud.download();
+    if (remote && confirm(`C'è già un backup online del ${new Date(remote.updated_at).toLocaleDateString('it-IT')}. Vuoi ripristinarlo su questo telefono? (Annulla = tieni i dati di questo telefono e li salvo online)`)) {
+      state = validateImport({ app: 'palestra', data: remote.data });
+      save(state);
+    } else {
+      await cloud.upload(state, APP_VERSION);
+    }
+    render();
+    toast('Backup nel cloud attivo');
+  } catch (err) { alert(err.message); }
+}
+
+// Dopo aver applicato un consiglio sulle calorie aspetto 2 settimane: la tendenza del peso ci mette un po' a cambiare.
+function adviceRecentlyApplied() {
+  const t = state.settings.adviceAppliedAt;
+  return t && Date.now() - Date.parse(t) < 14 * 86400000;
+}
+
 function needsBackup() {
   if (state.sessions.length < 3) return false;
+  if (cloud.cloudUser()?.lastSync && Date.now() - Date.parse(cloud.cloudUser().lastSync) < 14 * 86400000) return false;
   const lb = state.settings.lastBackup;
   return !lb || Date.now() - Date.parse(lb) > 14 * 86400000;
 }
@@ -622,7 +704,10 @@ $app.addEventListener('click', async e => {
     case 'del-session':
       if (confirm('Eliminare questo allenamento dallo storico?')) { state.sessions = state.sessions.filter(s => s.id !== el.dataset.id); commit(); }
       break;
-    case 'kcal': state.settings.kcalAdjust += Number(el.dataset.d); commit(); toast('Obiettivo calorie aggiornato'); break;
+    case 'kcal':
+      state.settings.kcalAdjust += Number(el.dataset.d);
+      if (el.dataset.advice) state.settings.adviceAppliedAt = new Date().toISOString();
+      commit(); toast('Obiettivo calorie aggiornato'); break;
     case 'kcal-reset': state.settings.kcalAdjust = 0; commit(); break;
     case 'del-weight':
       if (confirm('Eliminare questa pesata?')) { state.weights = state.weights.filter(w => w.date !== el.dataset.date); commit(); }
@@ -636,13 +721,28 @@ $app.addEventListener('click', async e => {
         state.program = generateProgram(state.profile); state.draft = null; tab = 'oggi'; commit();
       }
       break;
+    case 'cloud-up':
+      try { await cloud.upload(state, APP_VERSION); render(); toast('Salvato nel cloud'); } catch (err) { alert(err.message); }
+      break;
+    case 'cloud-down':
+      try {
+        const remote = await cloud.download();
+        if (!remote) { alert('Non c\'è ancora nessun backup online.'); break; }
+        if (confirm(`Ripristinare il backup online del ${new Date(remote.updated_at).toLocaleString('it-IT')}? I dati di questo telefono verranno sostituiti.`)) {
+          state = validateImport({ app: 'palestra', data: remote.data }); save(state); tab = 'oggi'; render(); toast('Backup ripristinato');
+        }
+      } catch (err) { alert(err.message); }
+      break;
+    case 'cloud-out':
+      if (confirm('Scollegare il backup nel cloud? I dati restano sul telefono e online.')) { cloud.signOut(); render(); }
+      break;
     case 'check-update': checkUpdate(true); break;
     case 'apply-update':
-      if (updateReady) { updateReady.postMessage('skipWaiting'); }
+      if (updateReady) { reloadOnUpdate = true; updateReady.postMessage('skipWaiting'); }
       break;
     case 'wipe':
       if (confirm('Cancellare TUTTI i dati? Fai prima un backup se vuoi conservarli.') && confirm('Sicuro? Non si può annullare.')) {
-        state = emptyState(); persist(); tab = 'oggi'; render();
+        stopRest(); state = emptyState(); persist(); tab = 'oggi'; render();
       }
       break;
   }
@@ -674,6 +774,7 @@ $app.addEventListener('change', async e => {
       if (!el.value) return;
       const ei = Number(el.dataset.e);
       const en = state.draft.entries[ei];
+      if (en.sets.some(s => s.done) && !confirm('Hai già segnato delle serie di questo esercizio: cambiandolo andranno perse. Continuare?')) { el.value = ''; return; }
       const slot = state.program.days[state.draft.day].slots[en.slotIndex];
       if (slot) slot.exId = el.value; // la scelta vale anche per le prossime settimane
       state.draft.entries[ei] = newEntry(slot || { exId: el.value, baseSets: 3 }, en.slotIndex, state.draft.week);
@@ -698,6 +799,7 @@ $app.addEventListener('change', async e => {
 $app.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'profile-form') saveProfile(e.target);
+  if (e.target.id === 'cloud-form') cloudSubmit(e.target, e.submitter?.value || 'signin');
   if (e.target.id === 'weight-form') {
     const fd = new FormData(e.target);
     const kg = num(fd.get('kg'));
@@ -716,8 +818,11 @@ async function checkUpdate(manual) {
   const reg = await navigator.serviceWorker.getRegistration();
   if (!reg) return;
   try { await reg.update(); } catch { if (manual) alert('Sei offline: riprova quando hai connessione.'); return; }
+  // Se una nuova versione si sta ancora scaricando, aspetto che finisca prima di rispondere.
+  const nw = reg.installing;
+  if (nw) await new Promise(res => { nw.addEventListener('statechange', () => { if (nw.state !== 'installing') res(); }); });
   if (reg.waiting) { updateReady = reg.waiting; render(); }
-  else if (manual) setTimeout(() => { if (!updateReady) toast('Hai già l\'ultima versione'); }, 1500);
+  else if (manual) toast('Hai già l\'ultima versione');
 }
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
@@ -732,7 +837,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   });
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloading) return;
+    // Ricarico solo quando hai toccato "Aggiorna" (non al primo avvio, per non perdere un modulo a metà).
+    if (reloading || !reloadOnUpdate) return;
     reloading = true;
     location.reload();
   });

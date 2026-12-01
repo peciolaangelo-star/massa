@@ -27,8 +27,14 @@ export function load() {
   }
 }
 
+let warned = false;
 export function save(state) {
-  localStorage.setItem(KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch (e) {
+    console.error(e);
+    if (!warned) { warned = true; alert('Non riesco a salvare i dati sul telefono (memoria piena o navigazione privata). Fai subito un backup.'); }
+  }
 }
 
 export function migrate(data) {
