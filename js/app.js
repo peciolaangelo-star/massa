@@ -56,8 +56,20 @@ function render() {
   }
   const views = { oggi: viewToday, programma: viewProgram, progressi: viewProgress, nutrizione: viewNutrition, altro: viewMore };
   const titles = { oggi: 'Allenamento', programma: 'Programma', progressi: 'Progressi', nutrizione: 'Nutrizione e peso', altro: editingTheme ? 'Il tuo stile' : 'Altro' };
-  $app.innerHTML = header(titles[tab]) + `<main>${views[tab]()}</main>` + restBar() + nav();
+  // Animazione di entrata solo quando cambia schermata (non a ogni serie segnata).
+  const viewKey = [tab, editingProfile, editingTheme, !!state.draft, programWeekView].join('|');
+  const enter = viewKey !== lastViewKey;
+  lastViewKey = viewKey;
+  $app.innerHTML = header(titles[tab]) + `<main class="${enter ? 'enter' : ''}">${views[tab]()}</main>` + restBar() + nav();
+  fx = {}; // gli effetti "una tantum" valgono per un solo disegno
+  // Le barre partono dal valore precedente e "crescono" fino al nuovo.
+  const bars = $app.querySelectorAll('[data-grow]');
+  if (bars.length) requestAnimationFrame(() => requestAnimationFrame(() => bars.forEach(b => { b.style.width = b.dataset.grow + '%'; })));
+  lastWorkoutPct = state.draft ? Number($app.querySelector('.workout-head [data-grow]')?.dataset.grow ?? 0) : null;
 }
+let lastViewKey = '';
+let lastWorkoutPct = null;
+let fx = {}; // effetti una tantum: { ticked: 'e-s', restFresh: true, exDone: e }
 
 function header(title) {
   const upd = updateReady ? `<div class="banner info">È disponibile una nuova versione. <button class="btn small" data-action="apply-update">Aggiorna</button></div>` : '';
@@ -192,12 +204,13 @@ function viewToday() {
   const { week, day } = pr.cursor;
   const w = pr.weeks[week - 1];
   const d = pr.days[day];
-  const items = d.slots.map(slot => {
+  const items = d.slots.map((slot, i) => {
     const rx = prescription(pr, week, slot);
     const sg = suggest(state.sessions, slot.exId, rx);
     const ex = getExercise(slot.exId);
-    return `<li><div class="ex-name">${esc(ex.name)}</div>
-      <div class="muted small">${rx.sets} × ${rx.repMin}–${rx.repMax} rip · ${rirText(rx.rir)}${sg.kg != null && !ex.bw ? ` · <b>${fmt(sg.kg)} kg</b>` : ''}</div></li>`;
+    return `<li><span class="num">${String(i + 1).padStart(2, '0')}</span><div>
+      <div class="ex-name">${esc(ex.name)}</div>
+      <div class="muted small">${rx.sets} × ${rx.repMin}–${rx.repMax} rip · ${rirText(rx.rir)}${sg.kg != null && !ex.bw ? ` · <b class="kg">${fmt(sg.kg)} kg</b>` : ''}</div></div></li>`;
   }).join('');
   return `${backupWarn}
   <section class="card">
@@ -206,8 +219,8 @@ function viewToday() {
     <label class="inline">Giorno
       <select data-action="pick-day">${pr.days.map((dd, i) => `<option value="${i}" ${i === day ? 'selected' : ''}>${i + 1}. ${esc(dd.name)}</option>`).join('')}</select>
     </label>
-    <ol class="ex-list">${items}</ol>
-    <button class="btn primary big" data-action="start">Inizia allenamento</button>
+    <ul class="ex-list">${items}</ul>
+    <button class="btn primary big" data-action="start">Inizia allenamento <span class="arrow">→</span></button>
   </section>
   ${w.deload ? `<p class="note">Settimana di scarico: meno serie e carichi più leggeri. Non saltarla: è qui che il corpo recupera e si adatta.</p>` : ''}`;
 }
@@ -259,9 +272,11 @@ function workoutView() {
     const last = historyFor(state.sessions, en.exId, { includeDeload: true })[0];
     const lastTxt = last ? `Ultima volta: ${last.sets.map(s => `${ex.bw && !Number(s.kg) ? '' : fmt(s.kg) + '×'}${s.reps}`).join(', ')}` : '';
     const allDone = en.sets.length && en.sets.every(s => s.done);
-    return `<section class="card ex ${allDone ? 'done' : ''}">
+    const nDone = en.sets.filter(s => s.done).length;
+    return `<section class="card ex ${allDone ? 'done' : ''} ${fx.exDone === ei ? 'just-done' : ''}">
+      ${allDone ? '<span class="stamp">Fatto</span>' : ''}
       <div class="ex-head">
-        <h3>${esc(ex.name)}</h3>
+        <div class="ex-title"><span class="num">${String(ei + 1).padStart(2, '0')}</span><h3>${esc(ex.name)}</h3><span class="count">${nDone}/${en.sets.length}</span></div>
         ${alts.length > 1 ? `<select class="swap" data-action="swap" data-e="${ei}" aria-label="Cambia esercizio">
           <option value="" selected>↔ Cambia esercizio…</option>
           ${alts.filter(a => a.id !== en.exId).map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}
@@ -272,7 +287,7 @@ function workoutView() {
       ${lastTxt ? `<p class="muted small">${esc(lastTxt)}</p>` : ''}
       <div class="sets">
         <div class="set-row head"><span>Serie</span><span>${ex.bw ? 'kg extra' : 'kg'}</span><span>Rip.</span><span></span></div>
-        ${en.sets.map((s, si) => `<div class="set-row ${s.done ? 'ok' : ''}">
+        ${en.sets.map((s, si) => `<div class="set-row ${s.done ? 'ok' : ''} ${fx.ticked === `${ei}-${si}` ? 'just' : ''}">
           <span class="set-n">${si + 1}</span>
           <input type="text" inputmode="decimal" data-e="${ei}" data-s="${si}" data-f="kg" value="${esc(s.kg)}" placeholder="${sg.kg != null ? fmt(sg.kg) : (ex.bw ? '0' : 'kg')}" aria-label="Chili serie ${si + 1}">
           <input type="text" inputmode="numeric" data-e="${ei}" data-s="${si}" data-f="reps" value="${esc(s.reps)}" placeholder="${sg.reps}" aria-label="Ripetizioni serie ${si + 1}">
@@ -285,7 +300,13 @@ function workoutView() {
       </div>
     </section>`;
   }).join('');
-  return `<section class="card slim">${weekBadge(w)}<h2>${esc(d.name)}</h2>
+  const totSets = dr.entries.reduce((n, en) => n + en.sets.length, 0);
+  const doneSets = dr.entries.reduce((n, en) => n + en.sets.filter(s => s.done).length, 0);
+  const pct = totSets ? Math.round(doneSets / totSets * 100) : 0;
+  return `<section class="card slim workout-head">${weekBadge(w)}<h2>${esc(d.name)}</h2>
+    <div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Serie completate">
+      <i data-grow="${pct}" style="width:${lastWorkoutPct ?? pct}%"></i><span>${doneSets}/${totSets} serie</span>
+    </div>
     <p class="muted small">Tocca ✓ quando finisci una serie: se lasci vuoti i campi, uso i valori suggeriti. Parte il timer di recupero.</p></section>
     ${cards}
     <div class="row">
@@ -307,6 +328,8 @@ function tickSet(ei, si) {
     s.kg = kg;
     if (s.reps === '' || s.reps == null) s.reps = String(sg.reps);
     s.done = true;
+    fx.ticked = `${ei}-${si}`;
+    if (en.sets.every(x => x.done)) fx.exDone = ei;
     unlockAudio();
     // Precompila le serie successive con lo stesso carico.
     en.sets.slice(si + 1).forEach(n => { if (!n.done && (n.kg === '' || n.kg == null)) n.kg = s.kg; });
@@ -355,14 +378,28 @@ function finishWorkout() {
 // ---------- Timer di recupero ----------
 
 function startRest(sec) {
+  const fresh = !rest;
   rest = { endAt: Date.now() + sec * 1000, total: sec };
+  fx.restFresh = fresh;
   clearInterval(restInterval);
-  restInterval = setInterval(updateRest, 500);
+  restInterval = setInterval(updateRest, 250);
 }
 function stopRest() { rest = null; clearInterval(restInterval); }
+function restFraction() {
+  return rest ? Math.max(0, Math.min(1, (rest.endAt - Date.now()) / (rest.total * 1000))) : 0;
+}
+function closeRestBar() {
+  const bar = document.getElementById('restbar');
+  if (!bar) return;
+  bar.classList.add('leaving');
+  setTimeout(() => bar.remove(), 220);
+}
 function restBar() {
   if (!rest) return '';
-  return `<div class="restbar" id="restbar"><span>Recupero</span><b id="rest-time">${restLeft()}</b>
+  const left = (rest.endAt - Date.now()) / 1000;
+  return `<div class="restbar ${fx.restFresh ? 'fresh' : ''} ${left <= 10 ? 'urgent' : ''}" id="restbar">
+    <i class="rest-progress" id="rest-progress" style="transform:scaleX(${restFraction()})"></i>
+    <span>Recupero</span><b id="rest-time">${restLeft()}</b>
     <button class="btn small ghost" data-action="rest-add">+30 s</button>
     <button class="btn small" data-action="rest-skip">Chiudi</button></div>`;
 }
@@ -374,11 +411,14 @@ function updateRest() {
   if (!rest) return;
   const el = document.getElementById('rest-time');
   if (el) el.textContent = restLeft();
+  const prog = document.getElementById('rest-progress');
+  if (prog) prog.style.transform = `scaleX(${restFraction()})`;
+  document.getElementById('restbar')?.classList.toggle('urgent', rest.endAt - Date.now() <= 10000);
   if (Date.now() >= rest.endAt) {
     beep();
     if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
     stopRest();
-    document.getElementById('restbar')?.remove();
+    closeRestBar();
     toast('Recupero finito: prossima serie!');
   }
 }
@@ -749,6 +789,7 @@ function toast(msg) {
   t.className = 'toast';
   t.textContent = msg;
   document.body.appendChild(t);
+  setTimeout(() => t.classList.add('leaving'), 2300);
   setTimeout(() => t.remove(), 2600);
 }
 
@@ -786,7 +827,7 @@ $app.addEventListener('click', async e => {
       break;
     case 'finish': finishWorkout(); break;
     case 'rest-add': if (rest) rest.endAt += 30000; updateRest(); break;
-    case 'rest-skip': stopRest(); document.getElementById('restbar')?.remove(); break;
+    case 'rest-skip': stopRest(); closeRestBar(); break;
     case 'view-week': programWeekView = Number(el.dataset.w); render(); break;
     case 'toggle-hist': historyOpen = historyOpen === el.dataset.id ? null : el.dataset.id; render(); break;
     case 'del-session':

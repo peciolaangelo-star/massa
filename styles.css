@@ -292,3 +292,130 @@ ul.plain li { border-bottom: 2px solid var(--ink); }
 .theme-ed .seg .chip.sel { background: var(--accent); color: var(--accent-ink); }
 .theme-ed .preview { display: flex; flex-direction: column; gap: 10px; }
 .theme-sticky { position: sticky; top: calc(58px + env(safe-area-inset-top)); z-index: 4; }
+
+/* =====================================================================
+   RIFINITURE BRUTALISTE + TRANSIZIONI
+   Movimento secco e veloce (niente rimbalzi lunghi): come un timbro.
+   ===================================================================== */
+:root { --ease: cubic-bezier(.2, .9, .25, 1); --snap: cubic-bezier(.3, 1.6, .5, 1); }
+
+/* Sfondo a puntini, tipo carta da progetto */
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+main { padding-top: 16px; }
+
+/* Testata: titolo grande e compatto con una tacca */
+header.top { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: 12px; }
+header.top h1 { font-size: 1.7rem; line-height: 1; display: flex; align-items: center; gap: 10px; }
+header.top h1::before { content: ""; width: 14px; height: 14px; background: var(--accent-ink); flex: none; }
+
+/* Entrata della schermata: le schede "cadono" una dopo l'altra */
+@keyframes drop-in {
+  from { opacity: 0; transform: translate(calc(var(--sh) * -1), -14px); box-shadow: 0 0 0 var(--shadow); }
+  to { opacity: 1; transform: none; }
+}
+main.enter > * { animation: drop-in .38s var(--ease) both; }
+main.enter > *:nth-child(2) { animation-delay: .05s; }
+main.enter > *:nth-child(3) { animation-delay: .10s; }
+main.enter > *:nth-child(4) { animation-delay: .15s; }
+main.enter > *:nth-child(5) { animation-delay: .20s; }
+main.enter > *:nth-child(n+6) { animation-delay: .25s; }
+main.enter .ex-list li { animation: drop-in .32s var(--ease) both; }
+main.enter .ex-list li:nth-child(1) { animation-delay: .12s; }
+main.enter .ex-list li:nth-child(2) { animation-delay: .16s; }
+main.enter .ex-list li:nth-child(3) { animation-delay: .20s; }
+main.enter .ex-list li:nth-child(4) { animation-delay: .24s; }
+main.enter .ex-list li:nth-child(5) { animation-delay: .28s; }
+main.enter .ex-list li:nth-child(n+6) { animation-delay: .32s; }
+
+/* Pulsanti: si schiacciano sulla loro ombra */
+.btn, .chip, .tick, .sw, nav.tabs button { transition: transform .09s var(--ease), box-shadow .09s var(--ease), background-color .15s, color .15s; }
+@media (hover: hover) {
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--sh2) + 1px) calc(var(--sh2) + 1px) 0 var(--shadow); }
+  .btn:hover .arrow { transform: translateX(4px); }
+}
+.btn:active, .btn:hover:active { transform: translate(var(--sh2), var(--sh2)); box-shadow: 0 0 0 var(--shadow); }
+.btn.big { font-size: 1.15rem; padding: 16px; justify-content: space-between; }
+.btn .arrow { font-size: 1.4em; line-height: 0; transition: transform .2s var(--ease); }
+.chip:active, .sw:active { transform: translate(2px, 2px); }
+input, select { transition: background-color .15s, border-color .15s; }
+
+/* Lista esercizi di oggi: numeri in blocchi neri */
+ul.ex-list { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-direction: column; gap: 10px; }
+ul.ex-list li { display: flex; gap: 12px; align-items: flex-start; margin: 0; }
+.num { flex: none; min-width: 34px; height: 30px; display: inline-flex; align-items: center; justify-content: center; background: var(--text); color: var(--bg); font-weight: 900; font-size: .85rem; font-variant-numeric: tabular-nums; border-radius: var(--radius); }
+.kg { background: var(--accent); color: var(--accent-ink); padding: 0 4px; }
+
+/* Scheda esercizio durante l'allenamento */
+.card.ex { position: relative; transition: background-color .25s; }
+.ex-title { display: flex; align-items: center; gap: 10px; }
+.ex-title h3 { flex: 1; margin: 0; line-height: 1.15; }
+.count { flex: none; font-weight: 900; font-variant-numeric: tabular-nums; border: 2px solid var(--ink); padding: 2px 6px; font-size: .8rem; background: var(--card); border-radius: var(--radius); }
+.card.ex.done .count { background: var(--accent); color: var(--accent-ink); }
+.target { font-size: 1.05rem; }
+
+/* Timbro "FATTO" quando completi l'esercizio */
+.stamp { position: absolute; top: -12px; right: 14px; z-index: 2; background: var(--hot); color: var(--hot-ink); border: var(--bw) solid var(--ink); padding: 2px 10px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; transform: rotate(4deg); box-shadow: 3px 3px 0 var(--shadow); border-radius: var(--radius); }
+@keyframes stamp-in { 0% { transform: rotate(-8deg) scale(2.2); opacity: 0; } 70% { transform: rotate(6deg) scale(.92); opacity: 1; } 100% { transform: rotate(4deg) scale(1); } }
+.card.ex.just-done .stamp { animation: stamp-in .42s var(--snap) both; }
+@keyframes card-thump { 0% { transform: none; } 30% { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--shadow); } 100% { transform: none; } }
+.card.ex.just-done { animation: card-thump .35s var(--ease); }
+
+/* Serie: numeri grandi, spunta che "scatta" */
+.set-row input { font-weight: 800; font-size: max(16px, 1.1rem); font-variant-numeric: tabular-nums; }
+@keyframes tick-pop { 0% { transform: scale(.6) rotate(-12deg); } 60% { transform: scale(1.18) rotate(4deg); } 100% { transform: none; } }
+@keyframes row-flash { from { background: var(--accent); } to { background: transparent; } }
+.set-row.just .tick { animation: tick-pop .34s var(--snap); }
+.set-row.just { animation: row-flash .5s ease-out; }
+.set-row { border-radius: var(--radius); }
+
+/* Barra di avanzamento dell'allenamento */
+.progress { position: relative; height: 30px; border: var(--bw) solid var(--ink); background: var(--card); margin: 10px 0 6px; overflow: hidden; border-radius: var(--radius); }
+.progress i { position: absolute; top: 0; bottom: 0; left: 0; background: repeating-linear-gradient(-45deg, var(--accent) 0 10px, color-mix(in srgb, var(--accent) 75%, var(--ink)) 10px 20px); border-right: var(--bw) solid var(--ink); transition: width .5s var(--ease); }
+.progress span { position: relative; display: flex; height: 100%; align-items: center; justify-content: center; font-weight: 900; font-size: .85rem; text-transform: uppercase; color: var(--text); }
+
+/* Timer di recupero: entra dal basso, barra che si consuma, ultimi 10 secondi pulsano */
+.restbar { overflow: hidden; }
+.rest-progress { position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 28%, #000); transform-origin: left; transition: transform .25s linear; z-index: 0; }
+.restbar > :not(.rest-progress) { position: relative; z-index: 1; }
+.restbar b { font-size: 1.8rem; letter-spacing: -.02em; }
+@keyframes slide-up { from { transform: translate(-50%, 140%); } to { transform: translate(-50%, 0); } }
+@keyframes slide-down { to { transform: translate(-50%, 160%); opacity: 0; } }
+.restbar.fresh { animation: slide-up .35s var(--snap) both; }
+.restbar.leaving { animation: slide-down .22s var(--ease) forwards; }
+@keyframes pulse-bar { 50% { background: var(--hot); border-color: #fff; } }
+.restbar.urgent { animation: pulse-bar 1s steps(1) infinite; }
+.restbar.urgent b { color: #fff; }
+
+/* Menu in basso: il blocco attivo "sale" */
+nav.tabs { gap: 4px; padding-top: 6px; }
+nav.tabs button { border: 2px solid transparent; }
+nav.tabs button.active { transform: translateY(-3px); box-shadow: 0 3px 0 var(--ink); border-color: var(--ink); }
+nav.tabs button:active { transform: translateY(1px); }
+
+/* Badge come adesivi */
+.badge.phase-adattamento, .badge.phase-accumulo, .badge.phase-intensificazione { transform: rotate(-2deg); box-shadow: 2px 2px 0 var(--shadow); }
+
+/* Messaggi */
+@keyframes toast-in { from { transform: translate(-50%, -140%) rotate(-3deg); } 70% { transform: translate(-50%, 4px) rotate(1deg); } to { transform: translate(-50%, 0); } }
+@keyframes toast-out { to { transform: translate(-50%, -160%); opacity: 0; } }
+.toast { animation: toast-in .36s var(--snap) both; font-weight: 900; text-transform: var(--tt-btn); }
+.toast.leaving { animation: toast-out .25s var(--ease) forwards; }
+
+/* Statistiche */
+.stats > div { border: 2px solid var(--ink); padding: 8px 4px; background: var(--card); border-radius: var(--radius); }
+.stats > div:first-child { background: var(--accent); color: var(--accent-ink); }
+.stats > div:first-child span { color: var(--accent-ink); }
+.stats b { font-size: 1.5rem; }
+
+/* Settimane del programma: quella selezionata salta su */
+.wk { transition: transform .12s var(--ease); }
+.wk.sel { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--shadow); }
+
+/* Chi preferisce meno movimento (impostazione del telefono) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
