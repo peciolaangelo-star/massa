@@ -59,7 +59,7 @@ export function suggest(sessions, exId, rx) {
     return {
       kg: round05(topKg + ex.inc),
       reps: rx.repMin,
-      note: `Ottimo: tutte le serie a ${rx.repMax}+ ripetizioni. Aumenta di ${ex.inc} kg e riparti da ${rx.repMin}.`,
+      note: `Ottimo: tutte le serie a ${rx.repMax}+ ripetizioni. Aumenta di ${String(ex.inc).replace(".", ",")} kg e riparti da ${rx.repMin}.`,
     };
   }
 
