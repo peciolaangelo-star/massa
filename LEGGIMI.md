@@ -2,7 +2,7 @@
 
 App per iPhone (PWA) che crea un programma di ipertrofia, registra gli allenamenti, suggerisce i carichi, calcola calorie e proteine e mostra i progressi. Funziona offline e i dati restano sul telefono.
 
-Indirizzo dell'app: **https://NOMEUTENTE.github.io/massa/**
+Indirizzo dell'app: **https://peciolaangelo-star.github.io/massa/**
 
 ---
 
