@@ -80,17 +80,25 @@ h2.s{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu
 <dialog id="dlg"><form method="dialog" id="frm"></form></dialog>
 <script>
 const KEY='registro-v1';
-const def={
-  studente:{nome:'Angelo',cognome:'Peciola',classe:'',scuola:'',anno:'2026/2027'},
-  materie:[
-    {id:'ita',nome:'Lingua e letteratura italiana',prof:'Prinzi Mariaelena'},{id:'mat',nome:'Matematica',prof:'Pierini Giulia'},
-    {id:'ing',nome:'Inglese',prof:''},{id:'sto',nome:'Storia',prof:''},{id:'sci',nome:'Scienze',prof:''},{id:'mot',nome:'Scienze motorie',prof:''}
-  ],
-  voti:[],agenda:[],assenze:[],note:[],lezioni:[]
-};
+const MATERIE=[
+  {id:'ita',nome:'Italiano e Latino',prof:'Imbergamo'},{id:'mat',nome:'Matematica',prof:'Petracca'},
+  {id:'fis',nome:'Fisica',prof:'Flore'},{id:'ing',nome:'Inglese',prof:'Domizi'},
+  {id:'sto',nome:'Storia e Filosofia',prof:'Frana'},{id:'sci',nome:'Scienze',prof:'Longo'},
+  {id:'arte',nome:'Arte',prof:'Migliorelli'},{id:'mot',nome:'Scienze motorie',prof:'Spina'},{id:'irc',nome:'IRC',prof:'Sovani'}
+];
+const ORE=[['8:15','9:15'],['9:15','10:05'],['10:20','11:15'],['11:15','12:10'],['12:25','13:15'],['13:15','14:15']];
+// orario 5F (in vigore dal 12/10/2026): [materia, aula] per ora, lunedi=1
+const ORARIO={1:[['ita','3.58'],['ita','3.58'],['ing','1.21'],['mot','Palestra'],['sci','0.2'],['irc','2.36']],
+  2:[['ita','3.58'],['ita','3.58'],['mat','3.55'],['sci','0.2'],['mot','Palestra'],['fis','C.69']],
+  3:[['ing','1.6'],['fis','0.3'],['mat','0.4'],['arte','1.2'],['sto','0.7'],['sto','0.7']],
+  4:[['ita','3.58'],['fis','3.54'],['sci','0.2'],['sto','3.62'],['sto','3.62'],['arte','2.37']],
+  5:[['ing','1.1'],['ita','1.7'],['ita','1.7'],['mat','0.4'],['mat','0.4'],['sto','0.4']]};
+const def={studente:{nome:'Angelo',cognome:'Peciola',classe:'5F',scuola:'Liceo Scientifico J.F. Kennedy, Roma',anno:'2026/2027'},
+  materie:structuredClone(MATERIE),voti:[],agenda:[],assenze:[],note:[],lezioni:[],ver:2};
 let S=JSON.parse(localStorage.getItem(KEY)||'null')||structuredClone(def);
-// aggiorna i dati salvati con i docenti noti
-for(const d of def.materie){const m=S.materie.find(x=>x.id===d.id);if(m&&!m.prof&&d.prof){m.prof=d.prof;if(m.id==='ita')m.nome=d.nome}}
+// passaggio ai docenti della 5F: aggiorna nome e docente delle materie, aggiunge quelle mancanti
+if((S.ver||1)<2){for(const d of MATERIE){const m=S.materie.find(x=>x.id===d.id);if(m)Object.assign(m,d);else S.materie.push({...d})}
+  if(!S.studente.classe)S.studente.classe='5F';if(!S.studente.scuola)S.studente.scuola=def.studente.scuola;S.ver=2}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));save();
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -130,16 +138,16 @@ ${op?`<div style="text-align:right"><button class="btn del" onclick="del('agenda
 function apri(id){aperti.has(id)?aperti.delete(id):aperti.add(id);render()}
 
 function votoCard(v){const m=mat(v.materia);return `<div class="card row"><div class="voto ${v.blu?'v-na':cls(v.valore)}">${esc(v.testo)}</div>
-<div class="grow"><div class="tit" style="font-size:14px">${esc(m.nome)}</div><div class="meta"><span>${esc(v.tipo)}</span><span>${dnum(v.data)}</span>${m.prof?`<span>${esc(m.prof)}</span>`:''}</div>${v.desc?`<div class="mute" style="margin-top:4px">${esc(v.desc)}</div>`:''}${v.blu?'<span class="pill">non fa media</span>':''}</div>
+<div class="grow"><div class="tit" style="font-size:14px">${esc(m.nome)}</div><div class="meta"><span>${esc(v.tipo)}</span><span>${dnum(v.data)}</span>${m.prof?`<span>${esc(m.prof)}</span>`:''}</div>${v.desc?`<div class="mute" style="margin-top:4px;font-style:italic">“${esc(v.desc)}”</div>`:''}${v.blu?'<span class="pill">non fa media</span>':''}</div>
 <button class="btn del" onclick="del('voti','${v.id}')">✕</button></div>`}
 const sez=(t,btn)=>`<div class="sec"><h2>${t}</h2>${btn?`<button class="vt" onclick="${btn}">Vedi tutti</button>`:''}</div>`;
 const vuoto=t=>`<div class="card empty">${t}</div>`;
 
 const V={
-oggi(){const g=S.agenda.filter(a=>a.data===giorno).sort((a,b)=>(a.ora||'').localeCompare(b.ora||''));
+oggi(){const wd=D(giorno).getDay(),orr=ORARIO[wd]||[];const g=S.agenda.filter(a=>a.data===giorno).sort((a,b)=>(a.ora||'').localeCompare(b.ora||''));
   const comp=g.filter(a=>a.tipo==='Compiti'),ag=g.filter(a=>a.tipo!=='Compiti');
   const vv=S.voti.filter(v=>v.data===giorno),le=S.lezioni.filter(l=>l.data===giorno),as=S.assenze.filter(a=>a.data===giorno);
-  return sez('Compiti',"go('funzioni','compiti')")+(comp.map(agCard).join('')||vuoto('Nessun compito per questo giorno'))
+  return sez('Orario')+(orr.length?`<div class="card" style="padding:6px 16px">${orr.map(([id,aula],i)=>{const m=mat(id);return `<div class="row" style="padding:9px 0;${i?'border-top:1px solid var(--line)':''}"><div style="width:52px" class="mute"><b style="color:var(--txt)">${i+1}ª</b><br>${ORE[i][0]}</div><div class="grow"><div class="tit" style="font-size:14px">${esc(m.nome)}</div><div class="meta"><span>👤 ${esc(m.prof)}</span><span>Aula ${esc(aula)}</span></div></div></div>`}).join('')}</div>`:vuoto('Nessuna lezione'))+sez('Compiti',"go('funzioni','compiti')")+(comp.map(agCard).join('')||vuoto('Nessun compito per questo giorno'))
    +sez('Agenda',"go('funzioni','agenda')")+(ag.map(agCard).join('')||vuoto('Nessun evento'))
    +(vv.length?sez('Voti',"go('funzioni','voti')")+vv.map(votoCard).join(''):'')
    +(le.length?sez('Lezioni')+le.map(lezCard).join(''):'')
@@ -182,7 +190,7 @@ function toggle(k,id,f){const x=S[k].find(x=>x.id===id);x[f]=!x[f];save();render
 const optMat=(sel='')=>S.materie.map(m=>`<option value="${m.id}" ${m.id===sel?'selected':''}>${esc(m.nome)}</option>`).join('');
 const opts=a=>a.map(x=>`<option>${x}</option>`).join('');
 const FORMS={
-  voti:()=>['Nuovo voto',`<label>Materia</label><select name="materia">${optMat(sub&&sub.startsWith('m:')?sub.slice(2):'')}</select><label>Voto (es. 7, 6+, 5-, 6½, 7/8)</label><input name="testo" required><label>Tipo</label><select name="tipo">${opts(['Scritto','Orale','Pratico'])}</select><label>Data</label><input type="date" name="data" value="${oggi()}"><label>Descrizione</label><input name="desc"><label><input type="checkbox" name="blu" style="width:auto"> Voto che non fa media</label>`],
+  voti:()=>['Nuovo voto',`<label>Materia</label><select name="materia">${optMat(sub&&sub.startsWith('m:')?sub.slice(2):'')}</select><label>Voto (es. 7, 6+, 5-, 6½, 7/8)</label><input name="testo" required><label>Tipo</label><select name="tipo">${opts(['Scritto','Orale','Pratico'])}</select><label>Data</label><input type="date" name="data" value="${oggi()}"><label>Commento del docente</label><textarea name="desc" rows="2"></textarea><label><input type="checkbox" name="blu" style="width:auto"> Voto che non fa media</label>`],
   agenda:()=>['Nuovo compito / evento',`<label>Tipo</label><select name="tipo">${opts(['Compiti','Verifica','Interrogazione','Evento'])}</select><label>Materia</label><select name="materia"><option value="">—</option>${optMat()}</select><label>Descrizione</label><textarea name="testo" rows="3" required></textarea><label>Data</label><input type="date" name="data" value="${giorno}"><label>Ora</label><input type="time" name="ora">`],
   assenze:()=>['Nuova assenza',`<label>Tipo</label><select name="tipo">${opts(['Assenza','Ritardo','Uscita anticipata'])}</select><label>Data</label><input type="date" name="data" value="${giorno}"><label>Ora (per ritardi/uscite)</label><input name="ora" placeholder="es. 2ª ora"><label>Motivo</label><input name="motivo"><label><input type="checkbox" name="giust" style="width:auto"> Già giustificata</label>`],
   note:()=>['Nuova nota',`<label>Tipo</label><select name="tipo">${opts(['Annotazione','Disciplinare'])}</select><label>Docente</label><input name="prof" list="profs"><datalist id="profs">${S.materie.filter(m=>m.prof).map(m=>`<option>${esc(m.prof)}</option>`).join('')}</datalist><label>Testo</label><textarea name="testo" rows="3" required></textarea><label>Data</label><input type="date" name="data" value="${giorno}">`],
