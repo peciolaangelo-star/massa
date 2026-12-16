@@ -69,11 +69,31 @@ input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(
 .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .empty{text-align:center;color:var(--mute);padding:24px 10px}
 h2.s{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:18px 4px 8px}
+header.pg{padding-bottom:46px}
+#hbtns{display:flex;align-items:center;gap:16px}
+header.pg .logo{font-size:30px}
+.vp{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:800;font-size:19px;padding:7px 16px;border-radius:24px;white-space:nowrap}
+.vg{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px}
+.vg .it{min-width:0;cursor:pointer}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.vcard .t{color:var(--mute);font-size:13px;font-weight:600}
+.vcard .m{font-weight:800;text-transform:uppercase;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.add{display:flex;align-items:center;gap:16px;border:2px dashed #7a1a1a;background:#1d1314;border-radius:var(--r);padding:16px;margin:18px 0 12px;cursor:pointer}
+.add .plus{width:56px;height:56px;border-radius:50%;background:var(--acc);color:#fff;font-size:34px;display:grid;place-items:center;flex:none}
+.add b{color:var(--acc2);font-size:18px;display:block}
+.f3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.f3 div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px 6px;text-align:center;cursor:pointer;font-weight:700;font-size:14.5px;min-height:112px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.ac{display:grid;grid-template-columns:1fr 1fr;gap:18px 10px;margin-top:14px}
+.ac>div{display:flex;align-items:center;gap:10px}
+.ac .n{width:58px;height:50px;border-radius:26px;display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff;flex:none}
+.cardh{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:18px;cursor:pointer}
+.chooser button{display:flex;align-items:center;gap:12px;width:100%;background:#2a2a2f;color:var(--txt);border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:600;margin-bottom:8px}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><div class="logo">Registro</div><button class="ib" onclick="go('funzioni','agenda')" aria-label="Agenda" id="calbtn"></button><button class="avatar" id="ini" onclick="go('extra')"></button></div>
+  <div class="top"><div class="logo">Registro</div><span id="hbtns"></span></div>
   <div class="mese" id="mese"></div>
   <div class="week" id="week"></div>
 </header>
@@ -133,6 +153,15 @@ book:'<path d="M4 4a2 2 0 0 1 2-2h13v17H6a1 1 0 0 0 0 2h13v1H6a3 3 0 0 1-3-3V4Z"
 chart:'<rect x="3" y="12" width="4" height="9" rx="1.2"/><rect x="10" y="7" width="4" height="14" rx="1.2"/><rect x="17" y="3" width="4" height="18" rx="1.2"/>',
 pen:'<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><rect x="3" y="20" width="18" height="2" rx="1"/>',
 warn:'<path d="M10.3 3.4a2 2 0 0 1 3.4 0l8.4 14.6a2 2 0 0 1-1.7 3H3.6a2 2 0 0 1-1.7-3ZM12 8a1 1 0 0 0-1 1v5a1 1 0 0 0 2 0V9a1 1 0 0 0-1-1Zm0 8.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z"/>',
+hand:'<path d="M8 4.5a1.5 1.5 0 0 1 3 0V11h1V3.5a1.5 1.5 0 0 1 3 0V11h1V5a1.5 1.5 0 0 1 3 0v9.5C19 19 16 22 12 22c-3.2 0-5-1.6-6.6-4.4L3.3 13.8a1.5 1.5 0 0 1 2.5-1.6L8 14.5Z"/>',
+chat:'<path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/>',
+edit:'<path d="M5 4h7v2H6v12h12v-6h2v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm13.3-1.7a1 1 0 0 1 1.4 0l2 2a1 1 0 0 1 0 1.4L12 15.4 9 16l.6-3Z"/>',
+list:'<path d="M3 3h2v16h16v2H4a1 1 0 0 1-1-1Z"/><rect x="8" y="5" width="12" height="2.4" rx="1.2"/><rect x="8" y="10" width="8" height="2.4" rx="1.2"/><rect x="8" y="15" width="11" height="2.4" rx="1.2"/>',
+notebook:'<path d="M7 2h11a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H7Z"/><rect x="3" y="5" width="5" height="2" rx="1"/><rect x="3" y="11" width="5" height="2" rx="1"/><rect x="3" y="17" width="5" height="2" rx="1"/>',
+uclock:'<circle cx="9" cy="7" r="4.5"/><path d="M1 21c0-4.4 3.6-7.5 8-7.5 1.4 0 2.6.3 3.7.8A6 6 0 0 0 13 21Z"/><path d="M18 12a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm-.8 2v3.4l2.4 1.5.8-1.2-1.7-1V14Z"/>',
+board:'<circle cx="5" cy="4.5" r="2.5"/><path d="M2 9a2 2 0 0 1 2-2h3l4 3-1 1.6L7.5 10v12H5v-6H4v6H2Z"/><path d="M10 2h12v11H12v-2h8V4h-8v2h-2Z"/>',
+file:'<path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 1v5h5Z"/>',
+people:'<circle cx="9" cy="7" r="4"/><circle cx="17" cy="8" r="3"/><path d="M1 21c0-4 3.6-7 8-7s8 3 8 7Zm16.5 0c0-2.7-1-5-2.8-6.6.7-.2 1.5-.4 2.3-.4 3.3 0 6 2.3 6 5.6V21Z"/>',
 prof:'<circle cx="9" cy="7" r="4"/><path d="M1 21c0-4 3.6-7 8-7s8 3 8 7Z"/><rect x="15" y="3" width="8" height="6" rx="1"/>'
 };
 const ic=(n,sz=20)=>`<svg class="svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${I[n]}</svg>`;
@@ -141,7 +170,11 @@ let page='oggi',sub=null,giorno=oggi();const aperti=new Set();
 function go(p,s=null){page=p;sub=s;render();scrollTo(0,0)}
 function setGiorno(d){giorno=d;render()}
 
-function header(){$('#calbtn').innerHTML=ic('cal2',30);const st=S.studente;$('#ini').textContent=((st.nome[0]||'')+(st.cognome[0]||'')).toLowerCase();
+const TIT={compiti:'Compiti',agenda:'Agenda',voti:'Valutazioni',assenze:'Assenze',note:'Note',lezioni:'Lezioni',materie:'Docenti',orario:'Orario'};
+function header(){const st=S.studente,home=page==='oggi';$('header').className=home?'':'pg';$("#mese").style.display=$("#week").style.display=home?"":"none";
+  $('.logo').textContent=home?'Registro':page==='funzioni'&&sub?(TIT[sub]||(sub.startsWith('m:')?mat(sub.slice(2)).nome:'Funzioni')):page[0].toUpperCase()+page.slice(1);
+  $('#hbtns').innerHTML=home?`<button class="ib" onclick="go('funzioni','agenda')" aria-label="Agenda">${ic('cal2',30)}</button> <button class="avatar" onclick="go('extra')">${((st.nome[0]||'')+(st.cognome[0]||'')).toUpperCase()}</button>`
+    :page==='dashboard'?`<button class="ib" onclick="window.form('voti')" aria-label="Aggiungi voto">${ic('edit',30)}</button>`:'';
   const c=D(giorno);$('#mese').textContent=c.toLocaleDateString('it-IT',{month:'long'});
   let h='';for(let i=-3;i<=3;i++){const x=new Date(c);x.setDate(c.getDate()+i);const k=iso(x);
     h+=`<button class="${k===giorno?'on':''} ${k===oggi()?'t':''}" onclick="setGiorno('${k}')">${x.toLocaleDateString('it-IT',{weekday:'narrow'})}<b>${x.getDate()}</b></button>`}
@@ -156,9 +189,15 @@ function agCard(a){const m=a.materia?mat(a.materia):null;const op=aperti.has(a.i
 ${op?`<div style="text-align:right"><button class="btn del" onclick="del('agenda','${a.id}')">Elimina</button></div>`:''}</div></div>`}
 function apri(id){aperti.has(id)?aperti.delete(id):aperti.add(id);render()}
 
-function votoCard(v){const m=mat(v.materia);return `<div class="card row"><div class="voto ${v.blu?'v-na':cls(v.valore)}">${esc(v.testo)}</div>
+function votoCard(v){const m=mat(v.materia);return `<div class="card row">${vpill(v,false)}
 <div class="grow"><div class="tit" style="font-size:14px">${esc(m.nome)}</div><div class="meta"><span>${esc(v.tipo)}</span><span>${dnum(v.data)}</span>${m.prof?`<span>${esc(m.prof)}</span>`:''}</div>${v.desc?`<div class="mute" style="margin-top:4px;font-style:italic">“${esc(v.desc)}”</div>`:''}${v.blu?'<span class="pill">non fa media</span>':''}</div>
 <button class="btn del" onclick="del('voti','${v.id}')">✕</button></div>`}
+const vcol=v=>v.blu?'#3a5bd0':v.valore>=7?'#1f6f12':v.valore>=6?'#5a8a1c':v.valore>=5?'#c06000':'#b00000';
+const mcol=m=>m==null?'#4a4a52':m>=7?'#1f6f12':m>=6?'#5a8a1c':m>=5?'#c06000':'#b00000';
+const vtxt=v=>esc(String(v.testo).replace(/[.,]5$/,'½').replace(/ ?1\/2$/,'½'));
+const tic=t=>t==='Pratico'?'hand':t==='Orale'?'chat':'pen';
+const vpill=(v,ico=true)=>`<span class="vp" style="background:${vcol(v)}">${vtxt(v)}${ico?ic(tic(v.tipo),18):''}</span>`;
+const quad=d=>{const m=D(d).getMonth()+1;return m>=9||m<=1?1:2};
 const sez=(t,btn)=>`<div class="sec"><h2>${t}</h2>${btn?`<button class="vt" onclick="${btn}">Vedi tutti</button>`:''}</div>`;
 const vuoto=t=>`<div class="card empty">${t}</div>`;
 
@@ -166,18 +205,26 @@ const V={
 oggi(){const wd=D(giorno).getDay(),orr=ORARIO[wd]||[];const g=S.agenda.filter(a=>a.data===giorno).sort((a,b)=>(a.ora||'').localeCompare(b.ora||''));
   const comp=g.filter(a=>a.tipo==='Compiti'),ag=g.filter(a=>a.tipo!=='Compiti');
   const vv=S.voti.filter(v=>v.data===giorno),le=S.lezioni.filter(l=>l.data===giorno),as=S.assenze.filter(a=>a.data===giorno);
-  return sez('Orario')+(orr.length?`<div class="card" style="padding:6px 16px">${orr.map(([id,aula],i)=>{const m=mat(id);return `<div class="row" style="padding:9px 0;${i?'border-top:1px solid var(--line)':''}"><div style="width:52px" class="mute"><b style="color:var(--txt)">${i+1}ª</b><br>${ORE[i][0]}</div><div class="grow"><div class="tit" style="font-size:14px">${esc(m.nome)}</div><div class="meta"><span>${ic('user',13)} ${esc(m.prof)}</span><span>Aula ${esc(aula)}</span></div></div></div>`}).join('')}</div>`:vuoto('Nessuna lezione'))+sez('Compiti',"go('funzioni','compiti')")+(comp.map(agCard).join('')||vuoto('Nessun compito per questo giorno'))
-   +sez('Agenda',"go('funzioni','agenda')")+(ag.map(agCard).join('')||vuoto('Nessun evento'))
-   +(vv.length?sez('Voti',"go('funzioni','voti')")+vv.map(votoCard).join(''):'')
+  return sez('Compiti',"go('funzioni','compiti')")+(comp.map(agCard).join('')||vuoto('Nessun compito per questo giorno'))
+   +sez('Valutazioni',"go('funzioni','voti')")+(vv.length?`<div class="vg">${vv.map(v=>`<div class="vcard" onclick="go('funzioni','m:${v.materia}')"><div class="t">${esc(v.tipo)}</div><div style="text-align:center">${vpill(v,false)}</div><div class="m">${esc(mat(v.materia).nome)}</div></div>`).join('')}</div>`:vuoto('Nessuna valutazione'))
+   +(ag.length?sez('Agenda',"go('funzioni','agenda')")+ag.map(agCard).join(''):'')
    +(le.length?sez('Lezioni')+le.map(lezCard).join(''):'')
-   +(as.length?sez('Presenze')+as.map(assCard).join(''):'')},
-dashboard(){const mg=media(S.voti);const nonG=S.assenze.filter(a=>!a.giust).length;const c=t=>S.assenze.filter(a=>a.tipo===t).length;
-  return `<div class="sec"><h2>Dashboard</h2></div><div class="grid"><div class="stat"><span class="mute">Media generale</span><b style="color:${mg==null?'':mg>=6?'var(--ok)':'var(--ko)'}">${fmt(mg)}</b></div>
-<div class="stat"><span class="mute">Compiti da fare</span><b>${S.agenda.filter(a=>a.tipo==='Compiti'&&!a.fatto&&a.data>=oggi()).length}</b></div>
-<div class="stat"><span class="mute">Assenze / ritardi</span><b>${c('Assenza')} / ${c('Ritardo')}</b></div><div class="stat"><span class="mute">Da giustificare</span><b style="color:${nonG?'var(--ko)':''}">${nonG}</b></div></div>
-<h2 class="s">Medie per materia</h2>`+S.materie.map(m=>{const md=media(S.voti.filter(v=>v.materia===m.id));const n=S.voti.filter(v=>v.materia===m.id).length;
-    return `<div class="card row" onclick="go('funzioni','m:${m.id}')" style="cursor:pointer"><div class="voto ${cls(md)}">${fmt(md)}</div><div class="grow"><div class="tit" style="font-size:14px">${esc(m.nome)}</div><div class="meta"><span>${esc(m.prof)||'Docente da inserire'}</span><span>${n} vot${n===1?'o':'i'}</span></div>
-<div class="bar"><i style="width:${(md||0)*10}%;background:${md==null?'#4a4a52':md>=6?'var(--ok)':md>=5?'var(--warn)':'var(--ko)'}"></i></div></div></div>`}).join('')},
+   +(as.length?sez('Assenze')+as.map(assCard).join(''):'')
+   +`<div class="add" onclick="scegli()"><div class="plus">+</div><div class="grow"><b>Aggiungi contenuto</b><span class="mute" style="font-weight:600">Contenuti personali</span></div><span style="color:var(--acc2);font-size:26px">›</span></div>`
+   +(orr.length?sez('Orario',"go('funzioni','orario')")+orarioCard(orr):'')},
+dashboard(){const q=quad(oggi()),vq=S.voti.filter(v=>quad(v.data)===q&&(D(v.data)>new Date(Date.now()-300*864e5)));const mg=media(vq);
+  const ord=[...vq].filter(v=>!v.blu).sort((a,b)=>b.valore-a.valore);const rec=[...vq].sort((a,b)=>b.data.localeCompare(a.data)).slice(0,4);
+  const c=t=>S.assenze.filter(a=>a.tipo===t).length,ng=t=>S.assenze.filter(a=>a.tipo===t&&!a.giust).length;
+  const C=2*Math.PI*44,pct=mg==null?0:mg/10;
+  return `<div class="card" style="padding:26px 18px"><div class="row" style="gap:22px"><svg width="120" height="120" viewBox="0 0 110 110" style="flex:none"><circle cx="55" cy="55" r="44" fill="none" stroke="#2a2a2f" stroke-width="12"/><circle cx="55" cy="55" r="44" fill="none" stroke="${mcol(mg)}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 55 55)"/><text x="55" y="62" text-anchor="middle" font-size="21" font-weight="700" fill="${mcol(mg)}">${mg==null?'–':mg.toFixed(2)}</text></svg>
+<div class="grow"><div style="font-size:22px;font-weight:800">Media</div><div class="mute" style="font-weight:700;font-size:15px">${q===1?'I':'II'} QUADRIMESTRE</div><div class="mute" style="font-weight:600">${S.materie.length} materie</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${ord.length?vpill(ord[0])+(ord.length>1?vpill(ord[ord.length-1]):''):''}</div></div></div></div>
+<div class="card" style="padding:18px">${rec.length?`<div class="vg">${rec.map(v=>`<div class="it" onclick="go('funzioni','m:${v.materia}')">${vpill(v)}<div class="tit ell" style="font-size:15px;margin-top:8px">${esc(mat(v.materia).nome)}</div><div class="mute" style="font-weight:600">${esc(v.tipo)}</div></div>`).join('')}</div>`:'<div class="empty">Nessuna valutazione. Tocca la matita in alto per aggiungerne una.</div>'}</div>
+<div class="card" style="padding:18px"><div class="cardh" onclick="go('funzioni','assenze')">Assenze <span style="font-size:24px;color:var(--mute)">›</span></div><div class="ac">
+${[['Assenza','Assenze','#b00000'],['Ritardo','Ritardi','#c25a00'],['Uscita anticipata','Uscite','#c9a400']].map(([t,l,col])=>`<div><div class="n" style="background:${col}">${c(t)}</div><div><b style="font-size:16px">${l}</b><div class="mute" style="font-weight:600">${ng(t)} da giustificare</div></div></div>`).join('')}
+<div><div class="n" style="background:#1f5fbf">${S.note.length}</div><div><b style="font-size:16px">Note</b><div class="mute" style="font-weight:600">${S.note.filter(n=>n.tipo==='Disciplinare').length} disciplinari</div></div></div></div></div>
+<div class="card" style="padding:18px"><div style="font-size:18px;font-weight:800">Medie</div><div class="mute" style="font-weight:700;margin-bottom:6px">${q===1?'I':'II'} QUADRIMESTRE</div>`+S.materie.map(m=>{const l=vq.filter(v=>v.materia===m.id);const md=media(l);
+    return `<div class="row" style="padding:10px 0;border-top:1px solid var(--line);cursor:pointer" onclick="go('funzioni','m:${m.id}')"><span class="vp" style="background:${mcol(md)};font-size:15px;min-width:62px;justify-content:center">${md==null?'–':fmt(md)}</span><div class="grow"><div class="tit ell" style="font-size:14px">${esc(m.nome)}</div><div class="mute">${esc(m.prof)} · ${l.length} vot${l.length===1?'o':'i'}</div></div></div>`}).join('')+`</div>`},
 funzioni(){const back=`<div class="tabs"><button onclick="go('funzioni')">← Funzioni</button></div>`;
   if(sub==='compiti'||sub==='agenda'){const l=S.agenda.filter(a=>(a.tipo==='Compiti')===(sub==='compiti')).sort((a,b)=>a.data.localeCompare(b.data));
     const f=l.filter(a=>a.data>=oggi()),p=l.filter(a=>a.data<oggi()).reverse();
@@ -191,17 +238,20 @@ ${md!=null&&md<6?`<div class="mute">Per tornare al 6 col prossimo voto serve alm
   if(sub==='note')return back+sez('Note')+([...S.note].sort((a,b)=>b.data.localeCompare(a.data)).map(n=>`<div class="card"><div class="ch"><div class="grow"><div class="tit">${esc(n.tipo)}</div><div class="meta">${n.prof?`<span>${ic('user',13)} ${esc(n.prof)}</span>`:''}<span>${ic('cal2',13)} ${dnum(n.data)}</span></div></div><button class="btn del" onclick="del('note','${n.id}')">✕</button></div><div class="body">${esc(n.testo)}</div></div>`).join('')||vuoto('Nessuna nota'));
   if(sub==='lezioni')return back+sez('Lezioni')+([...S.lezioni].sort((a,b)=>b.data.localeCompare(a.data)).map(lezCard).join('')||vuoto('Nessuna lezione registrata'));
   if(sub==='materie')return back+sez('Materie e docenti')+S.materie.map(m=>`<div class="card row"><div class="grow"><div class="tit" style="font-size:14px">${esc(m.nome)}</div><div class="meta"><span>${ic('user',13)} ${esc(m.prof)||'Docente da inserire'}</span></div></div><button class="btn del" onclick="delMateria('${m.id}')">✕</button></div>`).join('');
-  const it=[['compiti','pen','Compiti'],['agenda','cal','Agenda'],['voti','chart','Voti'],['assenze','clock','Assenze'],['note','warn','Note'],['lezioni','book','Lezioni'],['materie','prof','Docenti']];
-  return `<div class="sec"><h2>Funzioni</h2></div><div class="grid">${it.map(([k,i,t])=>`<div class="stat" style="cursor:pointer;text-align:center" onclick="go('funzioni','${k}')"><div style="color:var(--acc2)">${ic(i,30)}</div><b style="font-size:15px">${t}</b></div>`).join('')}</div>`},
-extra(){const st=S.studente;return `<div class="sec"><h2>Extra</h2></div><div class="card"><div class="tit">${esc(st.nome)} ${esc(st.cognome)}</div><div class="meta">${[st.classe&&'Classe '+esc(st.classe),esc(st.scuola),esc(st.anno)].filter(Boolean).map(x=>`<span>${x}</span>`).join('')}</div><div style="margin-top:12px"><button class="btn sec2" onclick="formProfilo()">Modifica profilo</button></div></div>
+  if(sub==='orario')return back+[1,2,3,4,5].map(d=>`<h2 class="s">${['','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì'][d]}</h2>`+orarioCard(ORARIO[d])).join('');
+  const it=[['voti','list','Valutazioni'],['note','pen','Note'],['agenda','notebook','Agenda'],['assenze','uclock','Assenze'],['lezioni','board','Lezioni'],['compiti','file','Compiti'],['orario','clock','Orario'],['materie','people','Docenti']];
+  return `<div class="f3">${it.map(([k,i,t])=>`<div onclick="go('funzioni','${k}')">${ic(i,34)}<span>${t}</span></div>`).join('')}</div>`},
+extra(){const st=S.studente;return `<div class="card"><div class="tit">${esc(st.nome)} ${esc(st.cognome)}</div><div class="meta">${[st.classe&&'Classe '+esc(st.classe),esc(st.scuola),esc(st.anno)].filter(Boolean).map(x=>`<span>${x}</span>`).join('')}</div><div style="margin-top:12px"><button class="btn sec2" onclick="formProfilo()">Modifica profilo</button></div></div>
 <div class="card row"><div class="grow">Backup<div class="mute">I dati restano su questo dispositivo</div></div><button class="btn sec2" onclick="esporta()">Esporta</button><button class="btn sec2" onclick="importa()">Importa</button></div>`}
 };
+function orarioCard(orr){return `<div class="card" style="padding:6px 16px">${orr.map(([id,aula],i)=>{const m=mat(id);return `<div class="row" style="padding:9px 0;${i?'border-top:1px solid var(--line)':''}"><div style="width:52px" class="mute"><b style="color:var(--txt)">${i+1}ª</b><br>${ORE[i][0]}</div><div class="grow"><div class="tit" style="font-size:14px">${esc(m.nome)}</div><div class="meta"><span>${ic('user',13)} ${esc(m.prof)}</span><span>Aula ${esc(aula)}</span></div></div></div>`}).join('')}</div>`}
+function scegli(){$('#frm').innerHTML=`<h3>Aggiungi contenuto</h3><div class="chooser">${[['agenda','file','Compito o evento'],['voti','list','Valutazione'],['assenze','uclock','Assenza'],['note','pen','Nota'],['lezioni','board','Argomento lezione']].map(([k,i,t])=>`<button value="x" onclick="setTimeout(()=>window.form('${k}'),0)">${ic(i,22)} ${t}</button>`).join('')}</div><div class="acts"><button class="btn sec2" value="x">Annulla</button></div>`;$('#frm').onsubmit=null;$('#dlg').showModal()}
 function lezCard(l){const m=mat(l.materia);return `<div class="card"><div class="ch"><div class="grow"><div class="tit">${esc(m.nome)}</div><div class="meta">${m.prof?`<span>${ic('user',13)} ${esc(m.prof)}</span>`:''}<span>${ic('cal2',13)} ${dnum(l.data)}</span></div></div><button class="btn del" onclick="del('lezioni','${l.id}')">✕</button></div><div class="body">${esc(l.argomento)}</div></div>`}
 function assCard(a){return `<div class="card row"><div class="grow"><div class="tit" style="font-size:14px">${esc(a.tipo)}</div><div class="meta"><span>${dnum(a.data)}</span>${a.ora?`<span>${esc(a.ora)}</span>`:''}${a.motivo?`<span>${esc(a.motivo)}</span>`:''}</div></div>
 <button class="pill ${a.giust?'ok':'ko'}" style="border:0;padding:6px 10px" onclick="toggle('assenze','${a.id}','giust')">${a.giust?'Giustificata':'Giustifica'}</button><button class="btn del" onclick="del('assenze','${a.id}')">✕</button></div>`}
 
 function render(){header();$('#view').innerHTML=V[page]();
-  const fab=page==='oggi'?'agenda':page==='dashboard'?'voti':page==='funzioni'?({compiti:'agenda',agenda:'agenda',voti:'voti',assenze:'assenze',note:'note',lezioni:'lezioni',materie:'materia'}[sub]||(sub&&sub.startsWith('m:')?'voti':null)):null;
+  const fab=page==='funzioni'?({compiti:'agenda',agenda:'agenda',voti:'voti',assenze:'assenze',note:'note',lezioni:'lezioni',materie:'materia'}[sub]||(sub&&sub.startsWith('m:')?'voti':null)):null;
   $('#fab').style.display=fab?'':'none';$('#fab').onclick=()=>fab==='materia'?formMateria():form(fab)}
 function del(k,id){if(!confirm('Eliminare?'))return;S[k]=S[k].filter(x=>x.id!==id);save();render()}
 function toggle(k,id,f){const x=S[k].find(x=>x.id===id);x[f]=!x[f];save();render()}
@@ -209,7 +259,7 @@ function toggle(k,id,f){const x=S[k].find(x=>x.id===id);x[f]=!x[f];save();render
 const optMat=(sel='')=>S.materie.map(m=>`<option value="${m.id}" ${m.id===sel?'selected':''}>${esc(m.nome)}</option>`).join('');
 const opts=a=>a.map(x=>`<option>${x}</option>`).join('');
 const FORMS={
-  voti:()=>['Nuovo voto',`<label>Materia</label><select name="materia">${optMat(sub&&sub.startsWith('m:')?sub.slice(2):'')}</select><label>Voto (es. 7, 6+, 5-, 6½, 7/8)</label><input name="testo" required><label>Tipo</label><select name="tipo">${opts(['Scritto','Orale','Pratico'])}</select><label>Data</label><input type="date" name="data" value="${oggi()}"><label>Commento del docente</label><textarea name="desc" rows="2"></textarea><label><input type="checkbox" name="blu" style="width:auto"> Voto che non fa media</label>`],
+  voti:()=>['Nuovo voto',`<label>Materia</label><select name="materia">${optMat(sub&&sub.startsWith('m:')?sub.slice(2):'')}</select><label>Voto (es. 7, 6+, 5-, 6½, 7/8)</label><input name="testo" required><label>Tipo</label><select name="tipo">${opts(['Scritto/Grafico','Orale','Pratico'])}</select><label>Data</label><input type="date" name="data" value="${oggi()}"><label>Commento del docente</label><textarea name="desc" rows="2"></textarea><label><input type="checkbox" name="blu" style="width:auto"> Voto che non fa media</label>`],
   agenda:()=>['Nuovo compito / evento',`<label>Tipo</label><select name="tipo">${opts(['Compiti','Verifica','Interrogazione','Evento'])}</select><label>Materia</label><select name="materia"><option value="">—</option>${optMat()}</select><label>Descrizione</label><textarea name="testo" rows="3" required></textarea><label>Data</label><input type="date" name="data" value="${giorno}"><label>Ora</label><input type="time" name="ora">`],
   assenze:()=>['Nuova assenza',`<label>Tipo</label><select name="tipo">${opts(['Assenza','Ritardo','Uscita anticipata'])}</select><label>Data</label><input type="date" name="data" value="${giorno}"><label>Ora (per ritardi/uscite)</label><input name="ora" placeholder="es. 2ª ora"><label>Motivo</label><input name="motivo"><label><input type="checkbox" name="giust" style="width:auto"> Già giustificata</label>`],
   note:()=>['Nuova nota',`<label>Tipo</label><select name="tipo">${opts(['Annotazione','Disciplinare'])}</select><label>Docente</label><input name="prof" list="profs"><datalist id="profs">${S.materie.filter(m=>m.prof).map(m=>`<option>${esc(m.prof)}</option>`).join('')}</datalist><label>Testo</label><textarea name="testo" rows="3" required></textarea><label>Data</label><input type="date" name="data" value="${giorno}">`],
