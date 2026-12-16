@@ -207,6 +207,8 @@ function formProfilo(){const s=S.studente;dialog('Profilo',['nome','cognome','cl
 function esporta(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download=`registro-${oggi()}.json`;a.click()}
 function importa(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!d.materie||!d.voti)throw 0;S=d;save();render();alert('Dati importati')}catch{alert('File non valido')}};i.click()}
 render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>r.update()).catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker?.getRegistration().then(r=>r&&r.update())});
 </script>
 </body>
 </html>
