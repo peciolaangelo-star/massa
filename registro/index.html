@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Registro</title>
+<meta name="theme-color" content="#1f4e8c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Registro">
+<style>
+:root{--blu:#1f4e8c;--blu2:#2f6cc0;--bg:#f2f4f8;--card:#fff;--txt:#1b1f27;--mute:#6b7280;--ok:#1f9d55;--warn:#e0a100;--ko:#d64545;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{background:linear-gradient(135deg,var(--blu),var(--blu2));color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 22px}
+header .who{display:flex;align-items:center;gap:12px}
+.avatar{width:46px;height:46px;border-radius:50%;background:#fff3;display:grid;place-items:center;font-weight:700;font-size:18px}
+header h1{margin:0;font-size:19px}
+header p{margin:2px 0 0;opacity:.85;font-size:13px}
+main{padding:14px;max-width:760px;margin:0 auto}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:18px 4px 8px}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:0 1px 3px #0000000f}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.mute{color:var(--mute);font-size:13px}
+.voto{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:17px;color:#fff;flex:none}
+.v-ok{background:var(--ok)}.v-warn{background:var(--warn)}.v-ko{background:var(--ko)}.v-na{background:#9aa3b2}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:0 1px 3px #0000000f}
+.stat b{display:block;font-size:26px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e5e7eb;display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:9px 0 8px;font-size:11px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button .ic{font-size:20px}
+nav button.on{color:var(--blu);font-weight:700}
+.btn{border:0;background:var(--blu);color:#fff;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600}
+.btn.sec{background:#e7ecf5;color:var(--blu)}
+.btn.del{background:none;color:var(--ko);padding:6px}
+.fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;font-size:28px;box-shadow:0 4px 12px #1f4e8c55;z-index:6}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}
+.tabs button{border:0;background:#e7ecf5;color:var(--blu);border-radius:20px;padding:7px 13px;font-size:13px;white-space:nowrap}
+.tabs button.on{background:var(--blu);color:#fff}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:#e7ecf5;color:var(--blu)}
+.pill.ko{background:#fde8e8;color:var(--ko)}.pill.ok{background:#e3f6ea;color:var(--ok)}.pill.warn{background:#fff4d6;color:#9a6c00}
+.bar{height:6px;background:#e7ecf5;border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%}
+dialog{border:0;border-radius:18px;padding:0;width:min(94vw,460px)}
+dialog::backdrop{background:#0006}
+dialog form{padding:18px}
+dialog h3{margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid #d6dbe4;border-radius:10px;background:#fff}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.empty{text-align:center;color:var(--mute);padding:28px 10px}
+.done{opacity:.5;text-decoration:line-through}
+</style>
+</head>
+<body>
+<header><div class="who"><div class="avatar" id="ini"></div><div><h1 id="nome"></h1><p id="classe"></p></div></div></header>
+<main id="view"></main>
+<button class="btn fab" id="fab" aria-label="Aggiungi">+</button>
+<nav id="nav"></nav>
+<dialog id="dlg"><form method="dialog" id="frm"></form></dialog>
+
+<script>
+const KEY='registro-v1';
+const def={
+  studente:{nome:'Angelo',cognome:'Peciola',classe:'',scuola:'',anno:'2026/2027'},
+  materie:[ // docenti da completare
+    {id:'ita',nome:'Italiano',prof:''},{id:'mat',nome:'Matematica',prof:''},{id:'ing',nome:'Inglese',prof:''},
+    {id:'sto',nome:'Storia',prof:''},{id:'sci',nome:'Scienze',prof:''},{id:'mot',nome:'Scienze motorie',prof:''}
+  ],
+  voti:[],agenda:[],assenze:[],note:[],lezioni:[]
+};
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||structuredClone(def);
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const oggi=()=>new Date().toISOString().slice(0,10);
+const dt=d=>d?new Date(d+'T12:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}):'';
+const mat=id=>S.materie.find(m=>m.id===id)||{nome:'?',prof:''};
+const fmt=n=>n==null?'–':n.toFixed(2).replace('.',',').replace(/,?0+$/,'');
+const cls=v=>v==null?'v-na':v>=6?'v-ok':v>=5?'v-warn':'v-ko';
+// voti tipo 7+, 6-, 6½, 7/8
+function parseVoto(s){s=String(s).trim().replace(',','.');let m;
+  if(m=s.match(/^(\d+)\s*\/\s*(\d+)$/))return(+m[1]+ +m[2])/2;
+  if(m=s.match(/^(\d+(?:\.\d+)?)\s*(\+|-|½|1\/2|mezzo)?$/i)){let v=+m[1];if(m[2]==='+')v+=.25;else if(m[2]==='-')v-=.25;else if(m[2])v+=.5;return v}
+  return null}
+const media=a=>{const p=a.filter(v=>v.valore!=null&&!v.blu);if(!p.length)return null;const w=p.reduce((s,v)=>s+(v.peso||100),0);return p.reduce((s,v)=>s+v.valore*(v.peso||100),0)/w};
+
+const PAGES=[['home','🏠','Home'],['voti','📊','Voti'],['agenda','📅','Agenda'],['assenze','🕒','Assenze'],['altro','☰','Altro']];
+let page='home',sub=null;
+function nav(){$('#nav').innerHTML=PAGES.map(([k,i,t])=>`<button class="${k===page?'on':''}" onclick="go('${k}')"><span class="ic">${i}</span>${t}</button>`).join('')}
+function go(p,s=null){page=p;sub=s;render();scrollTo(0,0)}
+
+function header(){const st=S.studente;$('#nome').textContent=`${st.nome} ${st.cognome}`;$('#ini').textContent=(st.nome[0]||'')+(st.cognome[0]||'');
+  $('#classe').textContent=[st.classe&&'Classe '+st.classe,st.scuola,st.anno].filter(Boolean).join(' · ')}
+
+function votoCard(v){const m=mat(v.materia);return `<div class="card row"><div class="voto ${v.blu?'v-na':cls(v.valore)}">${esc(v.testo)}</div>
+<div class="grow"><b>${esc(m.nome)}</b> <span class="pill">${esc(v.tipo)}</span>${v.blu?' <span class="pill">non fa media</span>':''}<div class="mute">${dt(v.data)}${m.prof?' · '+esc(m.prof):''}</div>${v.desc?`<div class="mute">${esc(v.desc)}</div>`:''}</div>
+<button class="btn del" onclick="del('voti','${v.id}')">✕</button></div>`}
+
+const V={
+home(){const mg=media(S.voti);const ass=S.assenze.filter(a=>a.tipo==='Assenza').length;const nonG=S.assenze.filter(a=>!a.giust).length;
+  const prossimi=S.agenda.filter(a=>!a.fatto&&a.data>=oggi()).sort((a,b)=>a.data.localeCompare(b.data)).slice(0,4);
+  const ult=[...S.voti].sort((a,b)=>b.data.localeCompare(a.data)).slice(0,3);
+  return `<div class="grid"><div class="stat"><span class="mute">Media generale</span><b style="color:${mg==null?'':mg>=6?'var(--ok)':'var(--ko)'}">${fmt(mg)}</b></div>
+<div class="stat"><span class="mute">Assenze</span><b>${ass}</b>${nonG?`<span class="pill ko">${nonG} da giustificare</span>`:''}</div></div>
+<h2>Prossimi impegni</h2>${prossimi.length?prossimi.map(agCard).join(''):'<div class="card empty">Nessun impegno in arrivo</div>'}
+<h2>Ultimi voti</h2>${ult.length?ult.map(votoCard).join(''):'<div class="card empty">Nessun voto ancora</div>'}
+${S.note.length?`<h2>Note</h2><div class="card row"><div class="grow">${S.note.length} note disciplinari / annotazioni</div><button class="btn sec" onclick="go('altro','note')">Vedi</button></div>`:''}`},
+voti(){const tabs=`<div class="tabs"><button class="${!sub?'on':''}" onclick="go('voti')">Per materia</button><button class="${sub==='tutti'?'on':''}" onclick="go('voti','tutti')">Tutti</button></div>`;
+  if(sub==='tutti'){const l=[...S.voti].sort((a,b)=>b.data.localeCompare(a.data));return tabs+(l.length?l.map(votoCard).join(''):'<div class="card empty">Nessun voto</div>')}
+  if(sub&&sub.startsWith('m:')){const m=mat(sub.slice(2));const l=S.voti.filter(v=>v.materia===sub.slice(2)).sort((a,b)=>b.data.localeCompare(a.data));const md=media(l);
+    return `<div class="tabs"><button onclick="go('voti')">← Materie</button></div><div class="card"><b>${esc(m.nome)}</b><div class="mute">${esc(m.prof)||'Docente non impostato'}</div><div style="font-size:28px;font-weight:800;margin-top:6px">${fmt(md)}</div>
+${md!=null&&md<6?`<div class="mute">Per arrivare al 6 con il prossimo voto serve almeno ${fmt(Math.min(10,6*(l.filter(v=>!v.blu).length+1)-md*l.filter(v=>!v.blu).length))}</div>`:''}</div>${l.map(votoCard).join('')||'<div class="card empty">Nessun voto</div>'}`}
+  return tabs+S.materie.map(m=>{const md=media(S.voti.filter(v=>v.materia===m.id));const n=S.voti.filter(v=>v.materia===m.id).length;
+    return `<div class="card row" onclick="go('voti','m:${m.id}')" style="cursor:pointer"><div class="voto ${cls(md)}">${fmt(md)}</div><div class="grow"><b>${esc(m.nome)}</b><div class="mute">${esc(m.prof)||'Docente da inserire'} · ${n} vot${n===1?'o':'i'}</div>
+<div class="bar"><i style="width:${(md||0)*10}%;background:${md==null?'#9aa3b2':md>=6?'var(--ok)':md>=5?'var(--warn)':'var(--ko)'}"></i></div></div></div>`}).join('')},
+agenda(){const l=[...S.agenda].sort((a,b)=>a.data.localeCompare(b.data));const fut=l.filter(a=>a.data>=oggi()),pas=l.filter(a=>a.data<oggi()).reverse();
+  return `<h2>In arrivo</h2>${fut.map(agCard).join('')||'<div class="card empty">Niente in programma</div>'}${pas.length?'<h2>Passati</h2>'+pas.map(agCard).join(''):''}`},
+assenze(){const c=t=>S.assenze.filter(a=>a.tipo===t).length;const l=[...S.assenze].sort((a,b)=>b.data.localeCompare(a.data));
+  return `<div class="grid"><div class="stat"><span class="mute">Assenze</span><b>${c('Assenza')}</b></div><div class="stat"><span class="mute">Ritardi</span><b>${c('Ritardo')}</b></div><div class="stat"><span class="mute">Uscite anticipate</span><b>${c('Uscita anticipata')}</b></div><div class="stat"><span class="mute">Da giustificare</span><b style="color:var(--ko)">${S.assenze.filter(a=>!a.giust).length}</b></div></div>
+<h2>Elenco</h2>${l.map(a=>`<div class="card row"><div class="grow"><b>${esc(a.tipo)}</b> ${a.ora?'<span class="mute">ore '+esc(a.ora)+'</span>':''}<div class="mute">${dt(a.data)}${a.motivo?' · '+esc(a.motivo):''}</div></div>
+<button class="pill ${a.giust?'ok':'ko'}" style="border:0" onclick="toggle('assenze','${a.id}','giust')">${a.giust?'Giustificata':'Giustifica'}</button><button class="btn del" onclick="del('assenze','${a.id}')">✕</button></div>`).join('')||'<div class="card empty">Nessuna assenza 🎉</div>'}`},
+altro(){if(sub==='note')return `<div class="tabs"><button onclick="go('altro')">← Indietro</button></div><h2>Note</h2>${[...S.note].sort((a,b)=>b.data.localeCompare(a.data)).map(n=>`<div class="card row"><div class="grow"><span class="pill ${n.tipo==='Disciplinare'?'ko':''}">${esc(n.tipo)}</span> <span class="mute">${dt(n.data)}${n.prof?' · '+esc(n.prof):''}</span><div style="margin-top:6px">${esc(n.testo)}</div></div><button class="btn del" onclick="del('note','${n.id}')">✕</button></div>`).join('')||'<div class="card empty">Nessuna nota</div>'}`;
+  if(sub==='lezioni')return `<div class="tabs"><button onclick="go('altro')">← Indietro</button></div><h2>Argomenti delle lezioni</h2>${[...S.lezioni].sort((a,b)=>b.data.localeCompare(a.data)).map(l=>`<div class="card row"><div class="grow"><b>${esc(mat(l.materia).nome)}</b> <span class="mute">${dt(l.data)}</span><div>${esc(l.argomento)}</div></div><button class="btn del" onclick="del('lezioni','${l.id}')">✕</button></div>`).join('')||'<div class="card empty">Nessuna lezione registrata</div>'}`;
+  if(sub==='materie')return `<div class="tabs"><button onclick="go('altro')">← Indietro</button></div><h2>Materie e docenti</h2>${S.materie.map(m=>`<div class="card row"><div class="grow"><b>${esc(m.nome)}</b><div class="mute">${esc(m.prof)||'Docente da inserire'}</div></div><button class="btn sec" onclick="formMateria('${m.id}')">Modifica</button><button class="btn del" onclick="delMateria('${m.id}')">✕</button></div>`).join('')}`;
+  const it=[['note','📝','Note e annotazioni',S.note.length],['lezioni','📚','Argomenti lezioni',S.lezioni.length],['materie','👩‍🏫','Materie e docenti',S.materie.length]];
+  return `<h2>Sezioni</h2>${it.map(([k,i,t,n])=>`<div class="card row" style="cursor:pointer" onclick="go('altro','${k}')"><span style="font-size:22px">${i}</span><div class="grow"><b>${t}</b></div><span class="pill">${n}</span></div>`).join('')}
+<h2>Profilo e dati</h2><div class="card row"><div class="grow">Dati studente</div><button class="btn sec" onclick="formProfilo()">Modifica</button></div>
+<div class="card row"><div class="grow">Backup<div class="mute">I dati restano su questo dispositivo</div></div><button class="btn sec" onclick="esporta()">Esporta</button><button class="btn sec" onclick="importa()">Importa</button></div>`}
+};
+function agCard(a){const m=a.materia?mat(a.materia):null;return `<div class="card row"><input type="checkbox" style="width:22px;height:22px;flex:none" ${a.fatto?'checked':''} onchange="toggle('agenda','${a.id}','fatto')">
+<div class="grow ${a.fatto?'done':''}"><span class="pill ${a.tipo==='Verifica'||a.tipo==='Interrogazione'?'warn':''}">${esc(a.tipo)}</span> <b>${m?esc(m.nome):''}</b><div>${esc(a.testo)}</div><div class="mute">${dt(a.data)}</div></div><button class="btn del" onclick="del('agenda','${a.id}')">✕</button></div>`}
+
+function render(){header();nav();$('#view').innerHTML=V[page]();
+  const fab={home:'voti',voti:'voti',agenda:'agenda',assenze:'assenze'}[page]||({note:'note',lezioni:'lezioni',materie:'materia'}[sub]);
+  $('#fab').style.display=fab?'':'none';$('#fab').onclick=()=>fab==='materia'?formMateria():form(fab)}
+function del(k,id){if(!confirm('Eliminare?'))return;S[k]=S[k].filter(x=>x.id!==id);save();render()}
+function toggle(k,id,f){const x=S[k].find(x=>x.id===id);x[f]=!x[f];save();render()}
+
+const optMat=(sel='')=>S.materie.map(m=>`<option value="${m.id}" ${m.id===sel?'selected':''}>${esc(m.nome)}</option>`).join('');
+const opts=(a)=>a.map(x=>`<option>${x}</option>`).join('');
+const FORMS={
+  voti:['Nuovo voto',`<label>Materia</label><select name="materia">${optMat()}</select><label>Voto (es. 7, 6+, 5-, 6½, 7/8)</label><input name="testo" required><label>Tipo</label><select name="tipo">${opts(['Scritto','Orale','Pratico'])}</select><label>Data</label><input type="date" name="data" value="${oggi()}"><label>Descrizione</label><input name="desc"><label><input type="checkbox" name="blu" style="width:auto"> Voto che non fa media</label>`],
+  agenda:['Nuovo impegno',`<label>Tipo</label><select name="tipo">${opts(['Compiti','Verifica','Interrogazione','Evento'])}</select><label>Materia</label><select name="materia"><option value="">—</option>${optMat()}</select><label>Descrizione</label><input name="testo" required><label>Data</label><input type="date" name="data" value="${oggi()}">`],
+  assenze:['Nuova assenza',`<label>Tipo</label><select name="tipo">${opts(['Assenza','Ritardo','Uscita anticipata'])}</select><label>Data</label><input type="date" name="data" value="${oggi()}"><label>Ora (per ritardi/uscite)</label><input name="ora" placeholder="es. 2ª ora"><label>Motivo</label><input name="motivo"><label><input type="checkbox" name="giust" style="width:auto"> Già giustificata</label>`],
+  note:['Nuova nota',`<label>Tipo</label><select name="tipo">${opts(['Annotazione','Disciplinare'])}</select><label>Docente</label><input name="prof" list="profs"><datalist id="profs">${S.materie.filter(m=>m.prof).map(m=>`<option>${esc(m.prof)}</option>`).join('')}</datalist><label>Testo</label><textarea name="testo" rows="3" required></textarea><label>Data</label><input type="date" name="data" value="${oggi()}">`],
+  lezioni:['Argomento lezione',`<label>Materia</label><select name="materia">${optMat()}</select><label>Argomento</label><textarea name="argomento" rows="3" required></textarea><label>Data</label><input type="date" name="data" value="${oggi()}">`]
+};
+function dialog(title,body,onok){$('#frm').innerHTML=`<h3>${title}</h3>${body}<div class="acts"><button class="btn sec" value="x" formnovalidate>Annulla</button><button class="btn" value="ok">Salva</button></div>`;
+  $('#frm').onsubmit=e=>{if(e.submitter?.value!=='ok')return;const fd=new FormData($('#frm'));const o=Object.fromEntries(fd);$('#frm').querySelectorAll('input[type=checkbox]').forEach(c=>o[c.name]=c.checked);onok(o);save();render()};$('#dlg').showModal()}
+function form(k){const[t,b]=FORMS[k];dialog(t,b,o=>{o.id=uid();if(k==='voti'){o.valore=parseVoto(o.testo);if(o.valore==null){alert('Voto non valido');return}}S[k].push(o)})}
+function formMateria(id){const m=id?S.materie.find(x=>x.id===id):{nome:'',prof:''};
+  dialog(id?'Modifica materia':'Nuova materia',`<label>Materia</label><input name="nome" value="${esc(m.nome)}" required><label>Docente</label><input name="prof" value="${esc(m.prof)}" placeholder="es. Prof.ssa Rossi Maria">`,o=>{if(id)Object.assign(m,o);else S.materie.push({id:uid(),...o})})}
+function delMateria(id){if(S.voti.some(v=>v.materia===id)&&!confirm('Ci sono voti in questa materia: verranno eliminati. Continuare?'))return;else if(!confirm('Eliminare la materia?'))return;
+  S.materie=S.materie.filter(m=>m.id!==id);S.voti=S.voti.filter(v=>v.materia!==id);save();render()}
+function formProfilo(){const s=S.studente;dialog('Dati studente',['nome','cognome','classe','scuola','anno'].map(k=>`<label>${k[0].toUpperCase()+k.slice(1)}</label><input name="${k}" value="${esc(s[k])}">`).join(''),o=>Object.assign(s,o))}
+function esporta(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download=`registro-${oggi()}.json`;a.click()}
+function importa(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!d.materie||!d.voti)throw 0;S=d;save();render();alert('Dati importati')}catch{alert('File non valido')}};i.click()}
+render();
+</script>
+</body>
+</html>
